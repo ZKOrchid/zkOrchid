@@ -33,6 +33,7 @@ ASSETS = {
     "application/json": ("/registry",),
     "application/wasm": ("/runtime/zkorchid_bg.wasm",),
     "application/octet-stream": (MANIFEST,),
+    "image/jpeg": ("/zkorchid-share.jpg",),
     "image/png": ("/orchid.png",),
     "image/webp": tuple(f"/flowers/{name}.webp" for name in ("silk", "blush", "nocturne", "porcelain", "canopy")),
 }
@@ -91,8 +92,15 @@ def check(data):
     for path in HTML:
         html = data[path].decode()
         Links().feed(html)
-        if f'rel="canonical" href="{SITE}{ALIASES.get(path, path)}"' not in html:
+        url = SITE + ALIASES.get(path, path)
+        head = html.split("</head>")[0]
+        if f'rel="canonical" href="{url}"' not in head or f'property="og:url" content="{url}"' not in head:
             sys.exit(f"Missing canonical URL on {path}.")
+        if "{{" in head or 'name="twitter:card" content="summary_large_image"' not in head:
+            sys.exit(f"Incomplete share card on {path}.")
+        for tag in ('property="og:image"', 'name="twitter:image"'):
+            if f'{tag} content="{SITE}/zkorchid-share.jpg"' not in head:
+                sys.exit(f"Missing share image on {path}.")
     for url in re.findall(r"""url\(\s*['"]?([^'")\s]+)""", data["/style.css"].decode()):
         check_link(url)
     if data["/llms"] != data["/llms.txt"] or SITE.encode() not in data["/llms"]:

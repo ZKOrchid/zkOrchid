@@ -89,7 +89,7 @@ bundle("sdk", sdk)
 source = [
     *rust, *runtime, ".gitignore", "README.md", "INSTALL.md", "SPEC.md",
     "SECURITY.md", "DEVELOPMENT.md", "LLMS.md", "docs/banner.png", "src/*.rs",
-    "tests/*.rs", "web/*.html", "web/*.css", "web/flowers/*.webp", "web/orchid.png",
+    "tests/*.rs", "web/*.html", "web/*.css", "web/flowers/*.webp", "web/orchid.png", "web/zkorchid-share.jpg",
     "web/*.js", "scripts/*.sh", "scripts/*.ps1", "scripts/*.py", "scripts/*.mjs",
     "editors/vscode/*.json", "editors/vscode/*.js", "editors/vscode/README.md",
     "editors/vscode/orchid.png", "sdk/README.md", "sdk/python/zkorchid.py",

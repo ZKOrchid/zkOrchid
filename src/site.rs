@@ -78,14 +78,47 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
         let (_, src) = zkorchid::MODULES.iter().find(|(n, _)| name == *n)?;
         return Some(("text/plain; charset=utf-8", src.as_bytes().to_vec()));
     }
-    let page=match path{
-        "/"=>("A language for shielded Zcash applications",include_str!("../web/home.html").to_owned()),
-        "/guide"|"/docs"=>("Documentation",include_str!("../web/guide.html").to_owned()),
-        "/playground"=>("Playground",r#"<div class="wrap studio-heading"><div class="eyebrow"><i></i> WebAssembly / Halo 2</div><h1>Proof <em>playground.</em></h1></div>{{studio}}"#.to_owned()),
-        "/tools"=>("Developer tools",include_str!("../web/tools.html").to_owned()),
-        "/packages"=>("Packages",include_str!("../web/packages.html").to_owned()),
-        "/install"|"/downloads"|"/downloads/"=>("Downloads",release_page(include_str!("../web/install.html"))),
-        "/verification"=>("Verification",release_page(include_str!("../web/verification.html"))),
+    let canonical = match path {
+        "/guide" => "/docs",
+        "/install" | "/downloads/" => "/downloads",
+        _ => path,
+    };
+    let (title, description, content) = match canonical {
+        "/" => (
+            "zkOrchid — A language for shielded Zcash applications",
+            "Write private logic for Zcash. Generate zero-knowledge proofs in your browser and let anyone verify the result without seeing your private inputs.",
+            include_str!("../web/home.html").to_owned(),
+        ),
+        "/docs" => (
+            "Language reference · zkOrchid",
+            "Write your first zkOrchid program, define private inputs and verify a proof. Explore the syntax, CLI commands and wallet APIs.",
+            include_str!("../web/guide.html").to_owned(),
+        ),
+        "/playground" => (
+            "Proof playground · zkOrchid",
+            "Run zkOrchid code, generate a Halo 2 proof and verify it in your browser. Try a shielded Zcash payment request on testnet.",
+            r#"<div class="wrap studio-heading"><div class="eyebrow"><i></i> WebAssembly / Halo 2</div><h1>Proof <em>playground.</em></h1></div>{{studio}}"#.to_owned(),
+        ),
+        "/tools" => (
+            "Developer tools · zkOrchid",
+            "Inspect a circuit, trace how private inputs affect public results and connect a Zcash testnet wallet using the Rust SDK.",
+            include_str!("../web/tools.html").to_owned(),
+        ),
+        "/packages" => (
+            "Package catalog · zkOrchid",
+            "Browse zkOrchid modules for payment rules and ranges. Read the source, import a module or package your own functions.",
+            include_str!("../web/packages.html").to_owned(),
+        ),
+        "/downloads" => (
+            "Downloads · zkOrchid",
+            "Get the zkOrchid compiler for Windows, Linux or macOS, plus the VS Code extension, developer SDKs and complete source code.",
+            release_page(include_str!("../web/install.html")),
+        ),
+        "/verification" => (
+            "Verify downloads and proofs · zkOrchid",
+            "Check a download against the published SHA-256 checksums on your device or verify a proof against the original program.",
+            release_page(include_str!("../web/verification.html")),
+        ),
         "/registry"=>return Some(("application/json",crate::packages::registry().to_string().into_bytes())),
         _=>{
             let (mime,bytes):(&str,&[u8])=match path{
@@ -95,6 +128,7 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                 "/threshold.zko"=>("text/plain",include_bytes!("../examples/threshold.zko")),
                 "/clamp.zko"=>("text/plain",include_bytes!("../examples/clamp.zko")),
                 "/basket.zko"=>("text/plain",include_bytes!("../examples/basket.zko")),
+                "/zkorchid-share.jpg"=>("image/jpeg",include_bytes!("../web/zkorchid-share.jpg")),
                 "/orchid.png"=>("image/png",include_bytes!("../web/orchid.png")),
                 "/flowers/silk.webp"=>("image/webp",include_bytes!("../web/flowers/silk.webp")),
                 "/flowers/blush.webp"=>("image/webp",include_bytes!("../web/flowers/blush.webp")),
@@ -114,25 +148,21 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
             return Some((mime,bytes.to_vec()))
         }
     };
-    let script = if page.1.contains("{{studio}}") {
+    let script = if content.contains("{{studio}}") {
         r#"<script defer src="/app.js"></script>"#
     } else if path == "/verification" {
         r#"<script type="module" src="/verify.js"></script>"#
-    } else if matches!(path, "/docs" | "/guide") {
+    } else if canonical == "/docs" {
         r#"<script defer src="/docs.js"></script>"#
     } else {
         ""
     };
-    let canonical = match path {
-        "/guide" => "/docs",
-        "/install" | "/downloads/" => "/downloads",
-        _ => path,
-    };
     let body = include_str!("../web/index.html")
         .replace("{{script}}", script)
         .replace("{{canonical}}", canonical)
-        .replace("{{title}}", page.0)
-        .replace("{{content}}", &page.1)
+        .replace("{{title}}", title)
+        .replace("{{description}}", description)
+        .replace("{{content}}", &content)
         .replace("{{studio}}", include_str!("../web/studio.html"));
     Some(("text/html; charset=utf-8", body.into_bytes()))
 }
