@@ -50,3 +50,16 @@ The key requirement is that every validating node reject a spend that violates a
 5. **Seek network adoption.** Follow the [ZIP process](https://zips.z.cash/zip-0000) for consensus changes. Publish specifications and test vectors, obtain independent review and audits, trial on a development network and testnet, and coordinate an approved network upgrade. No activation is assumed.
 
 A separate application verifier could enforce access to a service today. It would introduce its own availability and trust assumptions and could not independently lock ordinary shielded ZEC. The next practical milestone is testing wallet handoff and confirming a received testnet payment with explicit authorization.
+
+## Export the website
+
+Start the release server with the six release files and SHA256SUMS in a
+`downloads` directory next to the executable. Run
+`python3 scripts/export-site.py target/site` from the repository root.
+Choose a new or empty destination. The exporter checks the local pages,
+runtime and registry, then writes a static site and its Vercel configuration.
+
+Only the export directory belongs on the web host. It contains the same browser
+compiler and verifier as the desktop server. The six download links redirect
+to the matching GitHub release. Keep the manifest in sync with those assets.
+The native command API stays on the local server.

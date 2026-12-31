@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://zkorchid.com/playground"><strong>Playground</strong></a> &nbsp; · &nbsp;
   <a href="#install"><strong>Install</strong></a> &nbsp; · &nbsp;
   <a href="#your-first-proof"><strong>First proof</strong></a> &nbsp; · &nbsp;
   <a href="SPEC.md"><strong>Language</strong></a> &nbsp; · &nbsp;
