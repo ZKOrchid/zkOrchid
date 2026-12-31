@@ -17,16 +17,16 @@ The same toolchain creates shielded testnet payment requests. A separate Rust ad
 
 ## Install
 
-Download [**zkOrchid v0.3.0**](https://github.com/ZKOrchid/zkOrchid/releases/tag/v0.3.0). Compare your file with [SHA256SUMS](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/SHA256SUMS) before extracting it. The [installation guide](INSTALL.md) covers each platform.
+Download [**zkOrchid v0.3.1**](https://github.com/ZKOrchid/zkOrchid/releases/tag/v0.3.1). Compare your file with [SHA256SUMS](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/SHA256SUMS) before extracting it. The [installation guide](INSTALL.md) covers each platform.
 
 | Platform | Download | Included |
 | --- | --- | --- |
-| Windows x64 | [ZIP](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/zkorchid-windows-x64.zip) | CLI, runtime DLL and PowerShell installer · cross-compiled |
-| Linux x64 | [TAR.GZ](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/zkorchid-linux-x64.tar.gz) | Static CLI and shell installer |
-| macOS Apple Silicon | [TAR.GZ](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/zkorchid-macos-arm64.tar.gz) | Native CLI and shell installer |
-| VS Code | [VSIX](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/zkorchid-0.3.0.vsix) | [Language support](editors/vscode/README.md) for `.zko` files |
-| Developer SDKs | [ZIP](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/zkorchid-sdk.zip) | JavaScript, TypeScript, Python and Rust |
-| Complete source | [ZIP](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/zkorchid-source.zip) | Compiler, web app, editor, SDKs, examples and tests |
+| Windows x64 | [ZIP](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/zkorchid-windows-x64.zip) | CLI, runtime DLL and PowerShell installer · cross-compiled |
+| Linux x64 | [TAR.GZ](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/zkorchid-linux-x64.tar.gz) | Static CLI and shell installer |
+| macOS Apple Silicon | [TAR.GZ](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/zkorchid-macos-arm64.tar.gz) | Native CLI and shell installer |
+| VS Code | [VSIX](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/zkorchid-0.3.1.vsix) | [Language support](editors/vscode/README.md) for `.zko` files |
+| Developer SDKs | [ZIP](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/zkorchid-sdk.zip) | JavaScript, TypeScript, Python and Rust |
+| Complete source | [ZIP](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/zkorchid-source.zip) | Compiler, web app, editor, SDKs, examples and tests |
 
 Run `zkorchid` without arguments to open the local server. Visit the [playground](http://127.0.0.1:7341/playground) or [documentation](http://127.0.0.1:7341/docs). The browser compiles and proves on your device.
 

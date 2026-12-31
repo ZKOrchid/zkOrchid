@@ -1,6 +1,6 @@
 # zkOrchid
 
-> zkOrchid 0.3.0 is a domain-specific language for Zcash applications. Compile private logic, generate independently verifiable Halo 2 proofs, or prepare a shielded testnet payment request.
+> zkOrchid 0.3.1 is a domain-specific language for Zcash applications. Compile private logic, generate independently verifiable Halo 2 proofs, or prepare a shielded testnet payment request.
 
 Use the local CLI for agent workflows. Run `zkorchid --version` first. Use a fresh working directory. Read the specification and review the program before proving. Keep private inputs off the command line, out of source and comments, logs, chat and network requests. Proofs disclose the source, public inputs and result. Small input ranges may leak private values.
 

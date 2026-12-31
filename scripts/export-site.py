@@ -13,10 +13,10 @@ from urllib.parse import urljoin, urlsplit
 
 HOST = "127.0.0.1:7341"
 SITE = "https://zkorchid.com"
-RELEASE = "https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/"
+RELEASE = "https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.1/"
 ARCHIVES = (
     "zkorchid-windows-x64.zip", "zkorchid-linux-x64.tar.gz", "zkorchid-macos-arm64.tar.gz",
-    "zkorchid-0.3.0.vsix", "zkorchid-sdk.zip", "zkorchid-source.zip",
+    "zkorchid-0.3.1.vsix", "zkorchid-sdk.zip", "zkorchid-source.zip",
 )
 REDIRECTS = {"/downloads/" + name: RELEASE + name for name in ARCHIVES}
 PAGES = ("/", "/docs", "/playground", "/tools", "/packages", "/downloads", "/verification")

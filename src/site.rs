@@ -9,7 +9,7 @@ const RELEASES: [(&str, &str, &str); 6] = [
         "Apple Silicon · TAR.GZ",
     ),
     (
-        "zkorchid-0.3.0.vsix",
+        "zkorchid-0.3.1.vsix",
         "VS Code extension",
         "Language client · VSIX",
     ),

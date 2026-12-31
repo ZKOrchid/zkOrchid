@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / "dist"
 out.mkdir(exist_ok=True)
 llvm = Path(sys.argv[1])
-vsix = out / "zkorchid-0.3.0.vsix"
+vsix = out / "zkorchid-0.3.1.vsix"
 artifacts = [vsix]
 with zipfile.ZipFile(vsix) as extension:
     if extension.testzip() or "extension.vsixmanifest" not in extension.namelist():

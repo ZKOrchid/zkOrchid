@@ -1,6 +1,6 @@
-# Install zkOrchid 0.3.0
+# Install zkOrchid 0.3.1
 
-Get your system archive and SHA256SUMS from the [release page](https://github.com/ZKOrchid/zkOrchid/releases/tag/v0.3.0). These builds are unsigned. A matching checksum confirms that the bytes match the list. It cannot authenticate the publisher.
+Get your system archive and SHA256SUMS from the [release page](https://github.com/ZKOrchid/zkOrchid/releases/tag/v0.3.1). These builds are unsigned. A matching checksum confirms that the bytes match the list. It cannot authenticate the publisher.
 
 ## Check the archive
 
