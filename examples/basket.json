@@ -1,0 +1,4 @@
+[
+  {"inputs":{"amounts[0]":250000,"amounts[1]":500000,"amounts[2]":250000,"rule.minimum":1000000,"rule.state":1},"result":1},
+  {"inputs":{"amounts[0]":250000,"amounts[1]":500000,"amounts[2]":249999,"rule.minimum":1000000,"rule.state":1},"result":0}
+]

@@ -1,0 +1,8 @@
+fn meets_minimum(amount: ZEC, minimum: ZEC) {
+    return amount >= minimum;
+}
+
+fn remaining(budget: ZEC, cost: ZEC) {
+    assert(cost <= budget);
+    return budget - cost;
+}

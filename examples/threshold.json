@@ -1,0 +1,5 @@
+[
+  {"inputs":{"price":17,"count":23,"minimum":390},"result":1},
+  {"inputs":{"price":17,"count":23,"minimum":391},"result":1},
+  {"inputs":{"price":17,"count":23,"minimum":392},"result":0}
+]

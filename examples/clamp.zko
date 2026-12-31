@@ -1,0 +1,10 @@
+fn cap(amount: u8, limit: u8) {
+    return min(amount, limit);
+}
+
+private amount: u8;
+public limit: u8;
+let charged = cap(amount, limit);
+assert(charged <= amount && charged <= limit);
+assert(charged == amount || charged == limit);
+reveal charged;

@@ -1,0 +1,4 @@
+invoice testnet {
+    recipient: ShieldedAddress;
+    pay recipient 0.25 ZEC;
+}

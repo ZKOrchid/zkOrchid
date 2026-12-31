@@ -1,0 +1,12 @@
+import payments;
+enum State { Draft, Ready, Paid }
+struct Rule { minimum: ZEC, state: State }
+
+private amounts: [u32; 3];
+public rule: Rule;
+let mut total = 0;
+for i in 0..3 {
+    total = total + amounts[i];
+}
+assert(rule.state == State::Ready);
+reveal meets_minimum(total, rule.minimum);

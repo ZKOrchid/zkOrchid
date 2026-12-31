@@ -1,0 +1,12 @@
+/target
+
+/dist
+/editors/vscode/node_modules
+/sdk/wallet/target
+
+.DS_Store
+__pycache__/
+*.pyc
+*.vsix
+.env
+.env.*

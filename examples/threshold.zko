@@ -1,0 +1,11 @@
+fn total(price: u16, count: u8) {
+    return price * count;
+}
+
+private price: u16;
+private count: u8;
+public minimum: u32;
+
+assert(count > 0);
+let amount = total(price, count);
+reveal amount >= minimum;

@@ -1,0 +1,9 @@
+fn between(value: u32, low: u32, high: u32) {
+    assert(low <= high);
+    return value >= low && value <= high;
+}
+
+fn clamp(value: u32, low: u32, high: u32) {
+    assert(low <= high);
+    return min(max(value, low), high);
+}
