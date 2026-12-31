@@ -1,0 +1,61 @@
+<article class="wrap reference">
+  <div class="eyebrow"><i></i> Verification / 0.3.0</div>
+  <h1>Check your <em>download.</em></h1>
+  <p>
+    Choose the original file from <a href="/downloads">Downloads</a> before
+    extracting it. Your browser calculates its SHA-256 checksum locally and
+    compares it with this release’s list. The file stays on your device.
+  </p>
+  <div class="checkfile">
+    <label for="archive">Release archive or VS Code extension</label>
+    <input type="file" id="archive" disabled />
+    <output for="archive" id="digest" role="status">Choose a zkOrchid release file.</output>
+    <noscript>Use the terminal commands below with JavaScript disabled.</noscript>
+  </div>
+  <div class="checkstrip">{{checksums}} <a href="#proofs">Verify a proof ↓</a></div>
+  <p>
+    A match means these bytes agree with the published checksum. The builds
+    and checksum list are unsigned. Anyone who controls the site could replace
+    both. Check the digest through a trusted independent channel before using
+    sensitive inputs. Stop if a checksum differs.
+  </p>
+  <h2>Check in a terminal</h2>
+  <p>
+    Save the checksum list beside the archive. Run the appropriate command in
+    that folder and compare the output with the full 64-character hash beside
+    the same filename in <code>SHA256SUMS</code>. Substitute the SDK ZIP, VSIX
+    or source filename as needed.
+  </p>
+  <p>Linux</p>
+  <pre>sha256sum zkorchid-linux-x64.tar.gz</pre>
+  <p>macOS</p>
+  <pre>shasum -a 256 zkorchid-macos-arm64.tar.gz</pre>
+  <p>Windows PowerShell</p>
+  <pre>Get-FileHash .\zkorchid-windows-x64.zip -Algorithm SHA256</pre>
+  <h2 id="proofs">Verify an application proof</h2>
+  <p>
+    Use a trusted copy of the original program. In the
+    <a href="/playground">playground</a> choose Verify and load the proof JSON,
+    or run the CLI with the expected source file.
+  </p>
+  <pre>zkorchid verify proof.json main.zko</pre>
+  <p>
+    Require a successful exit and <code>{"valid":true}</code>. Check the
+    expected public inputs and result in the proof file separately. For the
+    <a href="/docs#start">first proof</a>, the minimum must be 391 and the
+    result must be 1. A correct proof of 0 is a valid proof of a different
+    outcome. The proof cannot establish a wallet balance or payment.
+  </p>
+  <h2 id="coverage">What was tested</h2>
+  <ul>
+    <li><strong>macOS and Linux.</strong> The Apple Silicon installer and CLI ran locally. The x64 Linux binary ran in a container. Both verified a browser proof.</li>
+    <li><strong>Windows.</strong> The x64 binary was cross-compiled and packaged with its runtime DLL. Execution and installation on Windows remain untested.</li>
+    <li><strong>VS Code.</strong> The VSIX installed in a clean profile on macOS. Diagnostics, incremental edits, completion and formatting passed in the editor.</li>
+    <li><strong>Developer SDKs.</strong> JavaScript and Python proof checks ran locally. The <a href="/tools#wallet">Rust testnet wallet SDK</a> prepared an unsigned payment offline. A live testnet transfer remains untested.</li>
+    <li><strong>Source.</strong> The compiler, proof, invoice and editor tests run with <code>cargo test --release --locked</code>. The Rust wallet has a <a href="/downloads#sdks">separate integration test</a>.</li>
+  </ul>
+  <p>
+    zkOrchid is experimental and has no independent security audit.
+    <a href="/security">Read the security scope and dependency notes ↗</a>
+  </p>
+</article>

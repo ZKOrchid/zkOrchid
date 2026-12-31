@@ -1,0 +1,314 @@
+<div class="manual wrap">
+  <aside class="contents" aria-label="Chapters">
+    <div class="eyebrow">Documentation</div>
+    <input
+      type="search"
+      id="find"
+      aria-label="Search documentation sections"
+      placeholder="Search chapters"
+    />
+    <a href="#start">Your first proof</a>
+    <a href="#syntax">Syntax &amp; types</a>
+    <a href="#collections">Collections &amp; rules</a>
+    <a href="#tests">Testing &amp; verification</a>
+    <a href="#wallet">Shielded invoices</a>
+    <a href="#editor">Editor setup</a>
+    <a href="#wasm">WebAssembly &amp; SDKs</a>
+    <a href="#cli">Command reference</a>
+    <a href="#errors">Troubleshooting</a>
+    <p id="empty" role="status" hidden>No matching chapter.</p>
+    <hr />
+    <a href="/spec">Language specification ↗</a>
+    <a href="/security">Security notes ↗</a>
+    <a href="/verification">Verify a download ↗</a>
+    <a href="/llms">For AI agents ↗</a>
+  </aside>
+  <article class="wrap reference">
+    <div class="eyebrow"><i></i> zkOrchid / 0.3.0</div>
+    <h1>Language <em>reference</em></h1>
+    <p>
+      Write a rule once. Evaluate it on your machine, generate a Halo 2 proof
+      for a particular result, or test the rule against a set of inputs.
+    </p>
+    <h2 id="start">Your first proof</h2>
+    <p>
+      Open <a href="/playground">the playground</a> or build the CLI with
+      <code>cargo build --release --locked</code> from the project directory.
+      The executable is <code>target/release/zkorchid</code>. With its directory
+      on your PATH, try these commands in a new working directory.
+    </p>
+    <pre>
+zkorchid new checkout
+cd checkout
+zkorchid check main.zko
+zkorchid test main.zko tests.json
+zkorchid build main.zko &gt; checkout.zkoc
+echo '{"price":17,"count":23,"minimum":391}' | zkorchid run checkout.zkoc
+echo '{"price":17,"count":23,"minimum":391}' | zkorchid prove checkout.zkoc &gt; proof.json
+zkorchid verify proof.json main.zko</pre
+    >
+    <p>
+      Use non-sensitive inputs for these examples. Shells can retain command
+      history. In the playground, a WebAssembly worker processes source and
+      private values in your browser. For sensitive work use a reviewed offline
+      build. Proof files contain the full source including comments, public
+      inputs, result and proof. Private input values are omitted, though a
+      revealing calculation can expose them.
+    </p>
+    <p>
+      The <a href="/threshold.zko">threshold program</a> asks whether the total
+      reaches the minimum. At a minimum of 391, the result is 1. Increase it by
+      one and the result becomes 0. Both are valid claims. Check the public
+      minimum and result against your requirements as well as verifying the
+      file.
+    </p>
+    <pre>
+fn total(price: u16, count: u8) {
+    return price * count;
+}
+
+private price: u16;
+private count: u8;
+public minimum: u32;
+
+assert(count &gt; 0);
+let amount = total(price, count);
+reveal amount &gt;= minimum;</pre
+    >
+    <h2 id="syntax">Writing programs</h2>
+    <ul>
+      <li>
+        Start with optional functions. Each takes typed arguments and finishes
+        with <code>return</code>. Functions can call earlier definitions. There
+        is no recursion.
+      </li>
+      <li>
+        Declare up to 16 named inputs using <code>private</code> or
+        <code>public</code>. Choose <code>ZEC</code>, <code>bool</code>,
+        <code>u8</code>, <code>u16</code>, <code>u32</code> or <code>u52</code>.
+        All are unsigned. Pass booleans as 0 or 1 in JSON.
+      </li>
+      <li>
+        Introduce immutable values with <code>let</code>. Use
+        <code>assert(condition);</code> to require a constraint. End the program
+        with one <code>reveal expression;</code>.
+      </li>
+      <li>
+        Start identifiers with an ASCII letter. Continue with letters, digits or
+        underscores. Use <code>//</code> for a line comment. Every statement
+        ends with a semicolon.
+      </li>
+    </ul>
+    <p>
+      Operators from highest to lowest precedence are <code>!</code>,
+      <code>*</code>, <code>+ -</code>,
+      <code>&lt; &lt;= == != &gt;= &gt;</code>, <code>&amp;&amp;</code> and
+      <code>||</code>. Group expressions with parentheses. Use
+      <code>min(a,b)</code>, <code>max(a,b)</code> and
+      <code>select(condition,yes,no)</code>. All arguments and both sides of
+      boolean operations are evaluated.
+    </p>
+    <p>
+      Subtraction must stay nonnegative. The compiler rejects expressions whose
+      conservative maximum exceeds 2⁵³ − 1. Source is limited to 8 KiB, 32
+      expression levels, 256 expanded instructions and a 1,000-row budget.
+    </p>
+    <h2 id="collections">Collections and payment rules</h2>
+    <p>
+      Declare an enum for a set of states. The first variant is 0. Invalid
+      discriminants fail an assertion. Struct fields and fixed arrays become
+      named scalar inputs. The compiler unrolls loops and replaces static
+      indices before generating the circuit.
+    </p>
+    <pre>
+import payments;
+enum State { Draft, Ready, Paid }
+struct Rule { minimum: ZEC, state: State }
+
+private amounts: [u32; 3];
+public rule: Rule;
+let mut total = 0;
+for i in 0..3 {
+    total = total + amounts[i];
+}
+assert(rule.state == State::Ready);
+reveal meets_minimum(total, rule.minimum);</pre
+    >
+    <p>
+      Use flat keys for each leaf. The input below returns 1. Change the state
+      to 0 and the assertion fails.
+      <a href="/playground?program=basket">Run the basket program ↗</a>
+    </p>
+    <pre>
+{"amounts[0]":250000,"amounts[1]":500000,"amounts[2]":250000,
+ "rule.minimum":1000000,"rule.state":1}</pre
+    >
+    <p>
+      Only <code>let mut</code> bindings can be reassigned. Loop ranges are
+      ascending and end-exclusive with literal bounds between 0 and 16. At most
+      four nested loops and 256 expanded iterations are allowed. Arrays take
+      1–16 scalar elements. Structs accept scalar fields. Pass individual fields
+      to functions. No dynamic indexing, heap allocation or recursion is
+      supported.
+    </p>
+    <p>
+      <code>ZEC</code> is a bounded unsigned input in zatoshis. It caps values
+      at 2,100,000,000,000,000. <code>zec(2)</code> converts two whole ZEC to
+      200,000,000 zatoshis. <code>zats(50)</code> gives 50. Arithmetic returns
+      integers. Review the units when mixing counts and amounts. The
+      <code>ShieldedAddress</code> recipient is available in the testnet invoice
+      grammar only.
+    </p>
+    <p>
+      Use <code>import payments;</code> or <code>import ranges;</code> on its
+      own line. CLI projects also accept local source modules and pinned
+      packages. Learn about <a href="/packages">resolution and versioning</a>.
+    </p>
+    <h2 id="tests">Three different checks</h2>
+    <p>
+      <code>check</code> compiles the source and lists its inputs.
+      <code>test</code> evaluates cases in a JSON array. Each case supplies
+      <code>inputs</code> and an expected <code>result</code>.
+    </p>
+    <pre>[{"inputs":{"price":17,"count":23,"minimum":392},"result":0}]</pre>
+    <p>
+      <code>check-all</code> evaluates every combination when the declared
+      inputs total at most 16 bits. It stops at the first failed assertion or
+      evaluation error. Try <a href="/clamp.zko">clamp.zko</a> in the
+      playground and choose Check all inputs. An output of 0 is allowed unless
+      an assertion forbids it.
+    </p>
+    <p>
+      <code>verify</code> checks a proof against the public statement. Pass an
+      expected source file as the second argument to pin the program. New proofs use version 4.
+      Versions 2 and 3 still verify. All three bind trimmed source text,
+      including internal whitespace. An older
+      arithmetic proof only binds its circuit and result. Neither establishes
+      identity, ownership of funds or settlement.
+    </p>
+    <h2 id="wallet">Request a testnet payment</h2>
+    <pre>
+invoice testnet {
+    recipient: ShieldedAddress;
+    pay recipient 0.25 ZEC;
+}</pre
+    >
+    <p>
+      Use the Invoice tab with a shielded-only testnet recipient. The CLI
+      accepts
+      <code>zkorchid invoice examples/invoice.zko</code> with a JSON object
+      containing a <code>recipient</code> string on standard input. The amount
+      supports up to eight decimal places. The ZIP 321 request and downloadable
+      invoice expose both address and amount to anyone who can read them. Check
+      the destination in your wallet. The wallet handles authorization and
+      broadcast. The <a href="/tools#wallet">Rust testnet wallet SDK</a> prepares
+      an unsigned PCZT. <a href="/downloads#sdks">Download and test the SDK</a>.
+    </p>
+    <h2 id="editor">Files and editor support</h2>
+    <p>
+      Use <code>.zko</code> for source.
+      <code>zkorchid fmt main.zko</code> prints formatted text. Save it
+      separately before replacing your source. A <code>.zkoc</code> build
+      contains the source and compiled instructions. The CLI reconstructs them
+      and checks the file before use.
+    </p>
+    <p>
+      Configure an LSP client to start <code>zkorchid lsp</code> over standard
+      input and output for <code>*.zko</code>. The
+      <a href="/install#editor">editor reference</a> covers incremental edits,
+      supported navigation features and their scope. The command-line tools
+      require no AI service or account.
+    </p>
+
+    <h2 id="wasm">WebAssembly and SDKs</h2>
+    <p>
+      Choose Wasm in the playground or use
+      <code>zkorchid wasm main.zko total.wasm</code> with a fresh output path.
+      The portable evaluator imports nothing. Its <code>run</code> export
+      accepts one i64 per scalar in declaration order and returns one i64.
+      Invalid values, underflow and failed assertions trap. This module
+      evaluates the program. Use the full runtime to prove it.
+    </p>
+    <pre>
+const bytes = await file.arrayBuffer()
+const { instance } = await WebAssembly.instantiate(bytes)
+const result = instance.exports.run(17n, 23n, 391n)</pre
+    >
+    <p>
+      With the JavaScript SDK, keep the four runtime files together. Import the
+      module from a web server. For Node, pass the contents of
+      <code>zkorchid_bg.wasm</code> as a byte array to createRuntime. Type
+      declarations are included.
+    </p>
+    <pre>
+import { createRuntime } from "./index.mjs"
+const zko = await createRuntime()
+const proof = zko.prove(source, { price: 17, count: 23, minimum: 391 })
+const ok = zko.verify(proof, source)</pre
+    >
+    <p>
+      Python uses the installed CLI. Place <code>zkorchid.py</code> in your
+      project. Verification checks the expected source. Independently check the
+      public inputs and expected result in both SDKs.
+    </p>
+    <pre>
+from zkorchid import Client
+zko = Client()
+proof = zko.prove(source, price=17, count=23, minimum=391)
+assert zko.verify(proof, source)
+assert proof["public"] == {"minimum": 391} and proof["result"] == 1</pre
+    >
+    <h2 id="cli">Command reference</h2>
+    <p>
+      All compiler commands run offline. Diagnostics go to standard error. Proof
+      and build files are JSON on standard output. A verification failure
+      returns a nonzero exit status. Create a new output path before redirecting
+      to avoid overwriting an existing file.
+    </p>
+    <pre>
+zkorchid new DIRECTORY
+zkorchid check FILE
+zkorchid fmt FILE
+zkorchid build FILE
+zkorchid run FILE
+zkorchid prove FILE
+zkorchid verify PROOF [EXPECTED_PROGRAM]
+zkorchid test FILE CASES
+zkorchid check-all FILE
+zkorchid wasm FILE OUTPUT.wasm
+zkorchid invoice FILE
+zkorchid packages
+zkorchid pack NAME VERSION LIBRARY
+zkorchid add PACKAGE.json
+zkorchid remove NAME
+zkorchid lsp
+zkorchid --tailscale</pre
+    >
+    <p>
+      Run, prove and invoice read a JSON object from standard input. Without a
+      filename, check, fmt, build, run, prove, verify, testnet invoice and
+      check-all accept a JSON request containing source. Wrap program arguments
+      in
+      <code>inputs</code>. For a named program, pass the input object directly.
+      For verify, pass the proof bundle itself. Use <code>zkorchid</code> without
+      arguments to start the loopback web server. The optional Tailscale
+      listener shares it with permitted peers and has no separate sign-in.
+    </p>
+    <h2 id="errors">When a check fails</h2>
+    <p>
+      Locations are one-based line and column numbers. For unknown names check
+      declaration order and spelling. If an expression exceeds the unsigned
+      range, narrow its input types. If a domain is too large for exhaustive
+      checking, use a case file. When the inspector opens on an assertion,
+      follow the highlighted dependencies back to the public or private inputs.
+      Verification requires the original program, proof and statement. Never
+      edit a proof file to make it pass.
+    </p>
+    <p>
+      Private means omitted from the public input list. Small amounts, repeated
+      queries and deliberately revealing expressions can disclose values. These
+      tools do not certify privacy.
+      <a href="/tools">Read the verification boundaries ↗</a>
+    </p>
+  </article>
+</div>

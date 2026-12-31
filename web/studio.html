@@ -1,0 +1,109 @@
+<section id="studio" class="wrap">
+  <div class="panel">
+    <div class="bar">
+      <div class="tabs">
+        <button data-view="prove" aria-pressed="true">Prove</button
+        ><button data-view="verify" aria-pressed="false">Verify</button
+        ><button data-view="invoice" aria-pressed="false">Invoice</button>
+      </div>
+      <small><i></i> <span id="runtime">On-device · Wasm</span></small>
+    </div>
+    <div class="work">
+      <div class="editor">
+        <div class="caption">
+          <select aria-label="Program" id="program">
+            <option value="threshold">threshold.zko</option>
+            <option value="basket">basket.zko</option>
+            <option value="product">product.zko</option>
+            <option value="clamp">clamp.zko</option>
+            <option value="limits">limits.zko</option></select
+          ><span id="filename" hidden></span><span id="engine">Halo 2</span>
+        </div>
+        <div class="code">
+          <pre id="lines" aria-hidden="true"></pre>
+          <textarea
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="Program source"
+            id="source"
+            maxlength="8192"
+            wrap="off"
+            rows="11"
+          ></textarea>
+        </div>
+        <div class="tools" id="tools">
+          <button id="open">Open</button
+          ><input
+            type="file"
+            accept=".zko"
+            hidden
+            id="upload"
+            aria-label="Source file"
+          />
+          <button id="format">Format</button
+          ><button id="save">Save source</button><button id="wasm">Wasm</button
+          ><button id="build">Build</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div id="prove">
+          <div class="caption">
+            Program inputs<button id="all" hidden>Check all inputs</button>
+          </div>
+          <div class="pair" id="fields"></div>
+          <p>
+            Your browser processes inputs on this device. Proof files include
+            the entire source, public inputs and result. Use non-sensitive
+            values.
+          </p>
+        </div>
+        <div id="verify" hidden>
+          <label
+            >Proof file <input type="file" accept=".json" id="file"
+          /></label>
+          <div class="pair" id="public"></div>
+          <label
+            >Public result <input type="number" id="result" min="0"
+          /></label>
+          <p>
+            Check the source and result against what you expect before
+            verifying.
+          </p>
+        </div>
+        <div id="invoice" hidden>
+          <label
+            >Shielded-only testnet address<input
+              id="recipient"
+              autocomplete="off"
+              placeholder="utest1… or ztestsapling1…"
+          /></label>
+          <p>
+            The request reveals its address and amount to anyone with the link.
+            Review it in a testnet wallet.
+          </p>
+        </div>
+        <div class="runbar">
+          <button id="evaluate">Run</button
+          ><button id="run" class="btn">Generate proof →</button>
+        </div>
+      </div>
+    </div>
+    <details id="inspector" hidden>
+      <summary>Circuit inspector <span id="cost"></span></summary>
+      <div class="trace">
+        <p id="warning"></p>
+        <p id="trace"></p>
+        <div id="wires"></div>
+        <small
+          >Choose an instruction to highlight its dependencies. Bars show
+          estimated rows. Visibility warnings are heuristic.</small
+        >
+      </div>
+    </details>
+    <div class="output">
+      <div role="status" id="status">Ready to compile</div>
+      <div class="actions" id="links"></div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,81 @@
+<article class="wrap reference">
+  <div class="eyebrow"><i></i> Toolchain / 0.3</div>
+  <h1>What’s in <em>zkOrchid.</em></h1>
+  <p>
+    A compiler, a prover and a verifier share one language. Use them in the
+    <a href="/playground">browser</a>, through the CLI or inside your own
+    application.
+  </p>
+  <h2 id="inspect">Inspect your circuit</h2>
+  <p>
+    The compiler lowers statements to instructions and reuses identical
+    expressions. Open Circuit inspector to follow a result back through
+    addition, multiplication, comparisons and range checks. Select a row to
+    highlight its inputs. The inspector shows estimated row counts before and
+    after optimization and the power-of-two proving domain.
+  </p>
+  <p>
+    Check whether a private value reaches the result unchanged. The privacy
+    checker also flags small single-input domains. These warnings cannot detect
+    every disclosure. A failed assertion identifies the instruction and its
+    dependencies without displaying intermediate private values.
+  </p>
+  <h2 id="prove">Prove on this device</h2>
+  <p>
+    The browser runs the Rust compiler and Halo 2 prover in a WebAssembly
+    worker. The playground does not post inputs to a server. A native verifier
+    can check the exported JSON without the inputs. Prefer a reviewed local
+    installation for sensitive work. Anyone controlling a website can change the
+    code it serves.
+  </p>
+  <p>
+    A valid proof establishes that some permitted inputs satisfy the stated
+    computation and result. It does not prove the inputs came from a wallet, an
+    identity document or a specific person. Public inputs and the entire program
+    are visible.
+  </p>
+  <h2>Test the boundaries</h2>
+  <p>
+    Run all 65,536 pairs of 8-bit inputs in the
+    <a href="/playground?program=clamp">spending cap example</a>. The
+    interpreter reports a counterexample when a constraint fails. That checks a
+    finite domain. The compiler itself has no formal correctness proof or
+    independent security audit.
+  </p>
+  <h2 id="wallet">Testnet wallet SDK</h2>
+  <p>
+    The <a href="/playground?program=invoice">invoice tool</a> checks a
+    shielded-only testnet address and creates a ZIP 321 payment request.
+    To build a transaction in a Rust wallet, call
+    <code>zkorchid_wallet::prepare_testnet</code> with a synchronized testnet
+    wallet, account, random number generator, invoice source and recipient.
+    The adapter selects shielded notes, accounts for ZIP 317 fees and returns
+    a partially created Zcash transaction (PCZT).
+  </p>
+  <p>
+    <strong>Tested offline.</strong> The integration test scanned a Sapling note
+    in an in-memory wallet, prepared an unsigned 0.25 ZEC payment and checked
+    its recipient and amount. An invalid address and an amount that left no
+    funds for the fee were rejected.
+  </p>
+  <p>
+    Live testnet settlement is untested. Keep the PCZT private. A trusted wallet
+    must review the amount, destination, fees and change, get approval, finish
+    proving, sign and broadcast. zkOrchid does not perform those steps or hold
+    spending keys. A valid application proof cannot authorize a payment.
+  </p>
+  <p>
+    <a href="/downloads#sdks">Download the SDKs ↗</a> ·
+    <a href="/sdk">Integration guide ↗</a> ·
+    <a href="/verification#coverage">Test coverage ↗</a>
+  </p>
+  <h2>In development</h2>
+  <p>
+    <strong>Local coding assistant · Planned.</strong> The intended workflow
+    pairs local suggestions with actual compiler checks. Existing agents can use the <a href="/llms">agent guide</a> today. A standalone IDE,
+    independent audit, public publishing service and native Zcash contracts
+    remain future work. Today you can use the
+    <a href="/install#editor">VS Code extension</a> and the bundled
+    <a href="/packages">package catalog</a>.
+  </p>
+</article>

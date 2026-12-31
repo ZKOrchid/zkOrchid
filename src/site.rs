@@ -1,0 +1,154 @@
+use std::{fs, path::PathBuf};
+
+const RELEASES: [(&str, &str, &str); 6] = [
+    ("zkorchid-windows-x64.zip", "Windows", "x64 · ZIP"),
+    ("zkorchid-linux-x64.tar.gz", "Linux", "x64 · TAR.GZ"),
+    (
+        "zkorchid-macos-arm64.tar.gz",
+        "macOS",
+        "Apple Silicon · TAR.GZ",
+    ),
+    (
+        "zkorchid-0.3.0.vsix",
+        "VS Code extension",
+        "Language client · VSIX",
+    ),
+    (
+        "zkorchid-sdk.zip",
+        "Developer SDKs",
+        "JS / TS / Python / Rust · ZIP",
+    ),
+    (
+        "zkorchid-source.zip",
+        "Complete source code",
+        "Compiler, site & tools · ZIP",
+    ),
+];
+const MANIFEST: &str = "SHA256SUMS";
+
+fn downloads() -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.parent()?.join("downloads"))
+}
+
+fn release_page(template: &str) -> String {
+    let mut cards = String::new();
+    let mut verification = "Checksums are unavailable on this host.".to_owned();
+    if let Some(dir) = downloads() {
+        for (file, label, kind) in RELEASES {
+            if let Ok(meta) = dir.join(file).metadata()
+                && meta.is_file()
+            {
+                cards.push_str(&format!(
+                    r#"<a download href="/downloads/{file}"><small>{kind}</small><strong>{label}</strong><span>{:.0} KiB <b aria-hidden="true">↓</b></span></a>"#,
+                    meta.len() as f32 / 1024.0
+                ));
+            }
+        }
+        if dir.join(MANIFEST).is_file() {
+            verification =
+                r#"<a download href="/downloads/SHA256SUMS">Download SHA256SUMS ↓</a>"#.to_owned();
+        }
+    }
+    if cards.is_empty() {
+        cards.push_str("<p>This host has no release archives. Build from source using the instructions below.</p>");
+    }
+    template
+        .replace("{{downloads}}", &cards)
+        .replace("{{checksums}}", &verification)
+}
+
+pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
+    let path = path.split('?').next()?;
+    if matches!(path, "/llms" | "/llms.txt" | "/llms/") {
+        let guide = include_str!("../LLMS.md").replace("](/", &format!("]({origin}/"));
+        return Some(("text/plain; charset=utf-8", guide.into_bytes()));
+    }
+    if let Some(name) = path.strip_prefix("/downloads/")
+        && !name.is_empty()
+    {
+        if name != MANIFEST && !RELEASES.iter().any(|(n, _, _)| name == *n) {
+            return None;
+        }
+        return Some((
+            "application/octet-stream",
+            fs::read(downloads()?.join(name)).ok()?,
+        ));
+    }
+    if let Some(name) = path.strip_prefix("/packages/") {
+        let (_, src) = zkorchid::MODULES.iter().find(|(n, _)| name == *n)?;
+        return Some(("text/plain; charset=utf-8", src.as_bytes().to_vec()));
+    }
+    let page=match path{
+        "/"=>("A language for shielded Zcash applications",include_str!("../web/home.html").to_owned()),
+        "/guide"|"/docs"=>("Documentation",include_str!("../web/guide.html").to_owned()),
+        "/playground"=>("Playground",r#"<div class="wrap studio-heading"><div class="eyebrow"><i></i> WebAssembly / Halo 2</div><h1>Proof <em>playground.</em></h1></div>{{studio}}"#.to_owned()),
+        "/tools"=>("Developer tools",include_str!("../web/tools.html").to_owned()),
+        "/packages"=>("Packages",include_str!("../web/packages.html").to_owned()),
+        "/install"|"/downloads"|"/downloads/"=>("Downloads",release_page(include_str!("../web/install.html"))),
+        "/verification"=>("Verification",release_page(include_str!("../web/verification.html"))),
+        "/registry"=>return Some(("application/json",crate::packages::registry().to_string().into_bytes())),
+        _=>{
+            let (mime,bytes):(&str,&[u8])=match path{
+                "/sdk"=>("text/plain; charset=utf-8",include_bytes!("../sdk/README.md")),
+                "/invoice.zko"=>("text/plain",include_bytes!("../examples/invoice.zko")),
+                "/verify.js"=>("text/javascript",include_bytes!("../web/verify.js")),
+                "/threshold.zko"=>("text/plain",include_bytes!("../examples/threshold.zko")),
+                "/clamp.zko"=>("text/plain",include_bytes!("../examples/clamp.zko")),
+                "/basket.zko"=>("text/plain",include_bytes!("../examples/basket.zko")),
+                "/orchid.png"=>("image/png",include_bytes!("../web/orchid.png")),
+                "/mark.svg"=>("image/svg+xml",include_bytes!("../web/mark.svg")),
+                "/style.css"=>("text/css",include_bytes!("../web/style.css")),
+                "/docs.js"=>("text/javascript",include_bytes!("../web/docs.js")),
+                "/spec"=>("text/plain; charset=utf-8",include_bytes!("../SPEC.md")),
+                "/security"=>("text/plain; charset=utf-8",include_bytes!("../SECURITY.md")),
+                "/app.js"=>("text/javascript",include_bytes!("../web/app.js")),
+                "/worker.js"=>("text/javascript",include_bytes!("../web/worker.js")),
+                "/runtime/zkorchid.js"=>("text/javascript",include_bytes!("../web/runtime/zkorchid.js")),
+                "/runtime/zkorchid_bg.wasm"=>("application/wasm",include_bytes!("../web/runtime/zkorchid_bg.wasm")),
+                _=>return None
+            };
+            return Some((mime,bytes.to_vec()))
+        }
+    };
+    let script = if page.1.contains("{{studio}}") {
+        r#"<script defer src="/app.js"></script>"#
+    } else if path == "/verification" {
+        r#"<script type="module" src="/verify.js"></script>"#
+    } else if matches!(path, "/docs" | "/guide") {
+        r#"<script defer src="/docs.js"></script>"#
+    } else {
+        ""
+    };
+    let body = include_str!("../web/index.html")
+        .replace("{{script}}", script)
+        .replace("{{title}}", page.0)
+        .replace("{{content}}", &page.1)
+        .replace("{{studio}}", include_str!("../web/studio.html"));
+    Some(("text/html; charset=utf-8", body.into_bytes()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::get;
+    #[test]
+    fn guide_links_and_release_routes_resolve() {
+        let host = "http://127.0.0.1:7341";
+        let (mime, guide) = get("/llms", host).unwrap();
+        assert!(mime.starts_with("text/plain"));
+        assert_eq!(guide, get("/llms.txt", host).unwrap().1);
+        let guide = String::from_utf8(guide).unwrap();
+        assert!(guide.contains(&format!("]({host}/downloads)")));
+        for link in guide.split("](").skip(1) {
+            let path = link
+                .strip_prefix(host)
+                .unwrap()
+                .split([')', '#'])
+                .next()
+                .unwrap();
+            assert!(get(path, host).is_some(), "Missing {path}");
+        }
+        assert_eq!(get("/install", host), get("/downloads", host));
+        assert!(get("/downloads/../Cargo.toml", host).is_none());
+        assert!(get("/downloads/unknown.zip", host).is_none());
+    }
+}

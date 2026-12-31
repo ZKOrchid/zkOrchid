@@ -1,0 +1,62 @@
+<article class="wrap reference">
+  <div class="eyebrow"><i></i> Packages / 0.3</div>
+  <h1>Library <em>catalog.</em></h1>
+  <p>
+    These modules ship with the compiler and work offline. Import them before
+    your declarations. The <a href="/registry">registry index</a> contains the
+    source, versions and BLAKE2b-256 checksums. This instance is read-only and
+    uses the same network access as the playground.
+  </p>
+  <h2>payments <small>0.3.0</small></h2>
+  <p>
+    Compare monetary thresholds or calculate what’s left after a payment. The
+    second function enforces that the cost does not exceed the budget.
+    <a href="/packages/payments">Read source</a>
+  </p>
+  <pre>
+import payments;
+private budget: ZEC;
+public cost: ZEC;
+reveal remaining(budget, cost);</pre
+  >
+  <h2>ranges <small>0.3.0</small></h2>
+  <p>
+    Check inclusive bounds using <code>between</code> or limit an unsigned
+    integer with <code>clamp</code>. Both functions require ordered bounds.
+    <a href="/packages/ranges">Read source</a>
+  </p>
+  <pre>
+import ranges;
+private quantity: u32;
+reveal between(quantity, 10, 50);</pre
+  >
+  <h2>Share a package</h2>
+  <p>
+    Save this function as <code>fee.zko</code>. A library can contain
+    functions, structs and enums. Keep it self-contained. Nested imports and
+    executable install scripts are unsupported.
+  </p>
+  <pre>
+fn twice(x: u16) {
+    return x * 2;
+}</pre
+  >
+  <pre>
+zkorchid pack fees 1.0.0 fee.zko &gt; fees.json
+zkorchid add fees.json
+zkorchid packages</pre
+  >
+  <p>
+    Now use <code>import fees;</code> in a program beside the modules directory.
+    The installed file pins a version, source and digest. Use
+    <code>zkorchid remove fees</code> to uninstall. Built-in names take priority,
+    then adjacent source files, then installed packages. For untrusted packages,
+    review the source and compare the digest with an independently trusted copy.
+    The digest alone does not authenticate an author.
+  </p>
+  <p>
+    The CLI embeds local dependencies in the expanded proof source. Keep library
+    comments free of confidential information. Browser editors resolve the
+    included catalog only. Public uploads are not enabled.
+  </p>
+</article>

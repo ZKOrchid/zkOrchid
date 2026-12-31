@@ -1,0 +1,103 @@
+<article class="wrap reference release">
+  <div class="eyebrow"><i></i> Release 0.3.0 · Experimental</div>
+  <h1>Download <em>zkOrchid.</em></h1>
+  <p>
+    Each desktop archive includes the compiler, prover, verifier and language server.
+    You can also <a href="/playground">run zkOrchid in your browser</a>.
+  </p>
+  <div class="downloads">{{downloads}}</div>
+  <div class="checkstrip">
+    <a href="/verification">Verify a download ↗</a>
+    {{checksums}}
+  </div>
+  <p>
+    These builds are unsigned. Linux x64 and Apple Silicon have passed runtime
+    checks. Windows is cross-compiled and still needs a run on Windows.
+    <a href="/verification#coverage">See what was tested</a>.
+  </p>
+  <p>
+    Jump to <a href="#unix">Linux and macOS</a> · <a href="#windows">Windows</a> ·
+    <a href="#editor">VS Code</a> · <a href="#sdks">SDKs</a> ·
+    <a href="#source">Source</a>
+  </p>
+  <h2 id="unix">Linux and macOS</h2>
+  <p>
+    Extract the archive and run the installer from inside the extracted
+    directory. It copies the executable to <code>~/.local/bin</code>. Add that
+    directory to your PATH if needed. On macOS the build targets Apple Silicon.
+    Local security settings may require a signed application. The source build
+    is another option.
+  </p>
+  <pre>
+sh install.sh
+~/.local/bin/zkorchid --version</pre
+  >
+  <h2 id="windows">Windows</h2>
+  <p>
+    Extract the complete x64 archive, including <code>libunwind.dll</code>. Run
+    the installer in PowerShell from that directory or run the executable there
+    directly. The installer uses a per-user folder and does not change your
+    PATH.
+  </p>
+  <pre>
+.\install.ps1
+&amp; "$env:LOCALAPPDATA\zkOrchid\zkorchid.exe" --version</pre
+  >
+  <h2 id="editor">VS Code and LSP</h2>
+  <p>
+    Use Extensions → Install from VSIX and choose the downloaded archive. Set
+    <code>zkorchid.serverPath</code> to the installed executable if it isn’t on
+    PATH. Open a <code>.zko</code> file to activate the extension.
+  </p>
+  <p>
+    Other clients can start <code>zkorchid lsp</code> using stdio. The server
+    offers incremental synchronization, UTF-16 positions, compiler diagnostics,
+    completion, signatures, hover, definitions, declaration and reference
+    lookup, rename, highlighting, symbols, selection ranges, inlay hints,
+    formatting, folding, semantic tokens and a missing-semicolon fix. Navigation
+    is document-local. Workspace symbols cover open files. It does not implement
+    every optional LSP request.
+  </p>
+  <h2 id="sdks">Developer SDKs</h2>
+  <p>
+    Extract the SDK archive. Keep the JavaScript module, TypeScript declarations and
+    WebAssembly runtime together in <code>js/</code>. For Python, install the
+    CLI and put <code>python/zkorchid.py</code> beside your application.
+    <a href="/docs#wasm">Run your first proof</a> or
+    <a href="/sdk">open the SDK guide</a>.
+  </p>
+  <p>
+    The <a href="/tools#wallet">Rust testnet wallet SDK</a> is in
+    <code>rust/sdk/wallet</code>. Run the following from the extracted SDK
+    directory to check an unsigned transaction offline.
+  </p>
+  <pre>cargo test --locked --manifest-path rust/sdk/wallet/Cargo.toml</pre>
+  <h2 id="source">From source</h2>
+  <p>
+    Extract the complete source archive and enter <code>zkorchid/</code>.
+    It includes the CLI, compiler, proof system, web application, runtime,
+    editor extension, SDKs, packages, tests and build scripts.
+  </p>
+  <p>
+    Use a current stable Rust toolchain with Cargo and the platform linker. The
+    browser runtime is included. Rebuild it using the matching wasm-bindgen CLI
+    and <code>scripts/browser.sh</code> after compiler changes.
+  </p>
+  <pre>
+cargo test --release --locked
+cargo install --locked --path .
+zkorchid new checkout
+cd checkout
+zkorchid test main.zko tests.json</pre
+  >
+  <h2 id="sharing">Sharing this release</h2>
+  <p>
+    This site serves the files directly. No GitHub account is required.
+    For a public link, use the
+    <a href="https://github.com/ZKOrchid/zkOrchid/releases">GitHub releases</a>
+    or <a href="https://github.com/ZKOrchid/zkOrchid">browse the source</a>.
+    A Tailscale link works for permitted devices while the host is online.
+    Keep the development server private.
+  </p>
+  <p><a href="/docs">Language guide ↗</a> · <a href="/llms">Instructions for AI agents ↗</a></p>
+</article>

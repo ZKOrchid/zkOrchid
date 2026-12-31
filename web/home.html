@@ -1,0 +1,122 @@
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div class="copy">
+      <div class="eyebrow"><i></i> Zcash developer tools &nbsp; / &nbsp; v0.3.0</div>
+      <h1>Write private logic.<br /><em>Prove it.</em></h1>
+      <p>
+        zkOrchid is a domain-specific language for Zcash. Write private logic
+        and build a working shielded application with zero-knowledge proofs
+        anyone can verify.
+      </p>
+      <div class="actions">
+        <a class="btn" href="#studio">Try the playground <span>↓</span></a>
+        <a href="/docs">Read the docs <span>↗</span></a>
+      </div>
+    </div>
+    <div class="bloom" aria-hidden="true">
+      <img src="/orchid.png" alt="" width="1254" height="1254" fetchpriority="high" />
+    </div>
+  </div>
+</section>
+{{studio}}
+<section class="wrap feature-set">
+  <div class="eyebrow"><i></i> Included in zkOrchid</div>
+  <h2>From source to <em>proof.</em></h2>
+  <div class="features">
+    <a href="/tools#inspect"
+      ><small>01 / Inspect</small>
+      <h3>Circuit explorer ↗</h3>
+      <p>
+        Trace a result back to its inputs. Find repeated work, inspect
+        constraints and see which inputs a public value depends on.
+      </p></a
+    >
+    <a href="/tools#prove"
+      ><small>02 / Prove</small>
+      <h3>Browser proving ↗</h3>
+      <p>
+        Generate a Halo 2 proof on your device, then check it with the native
+        CLI. No remote proving service required.
+      </p></a
+    >
+    <a href="/downloads#editor"
+      ><small>03 / Develop</small>
+      <h3>Editor tools ↗</h3>
+      <p>
+        Write .zko files with completion, diagnostics, navigation and safe
+        rename checks. Connect your editor over standard input and output.
+      </p></a
+    >
+  </div>
+</section>
+<section id="language" class="wrap info">
+  <div>
+    <div class="eyebrow">01 / Language</div>
+    <h2>What a proof says</h2>
+  </div>
+  <div>
+    <p>
+      In <code>threshold.zko</code>, a private price times a private count must
+      meet a public minimum for the result to be 1. The verifier can check the
+      comparison and that the count was positive without receiving either input.
+    </p>
+    <p>
+      The proof establishes that suitable inputs exist. It says nothing about
+      who owns them or whether they represent funds. Small inputs can be easy to
+      infer.
+    </p>
+  </div>
+</section>
+<section id="guide" class="wrap info">
+  <div>
+    <div class="eyebrow">02 / Quickstart</div>
+    <h2>Check it yourself</h2>
+  </div>
+  <div>
+    <p>
+      Choose <a href="#studio" data-go="prove">Prove</a> and press Run. Change
+      the minimum from 391 to 392 to see the result switch from 1 to 0. Generate
+      a proof for either result.
+    </p>
+    <p>
+      Try another program from the filename menu or write your own. The compiler
+      checks the source as you type. Save source exports a
+      <code>.zko</code> file. Build exports the circuit for the command line.
+    </p>
+    <p>
+      Read the <a href="/docs">language and CLI reference</a> for types,
+      functions and tests.
+    </p>
+    <p>
+      Download the proof file. Open
+      <a href="#studio" data-go="verify">Verify</a> in another local copy of
+      zkOrchid and load the file. Compare the program, public inputs and result,
+      then verify. Change the public result by one and try again.
+    </p>
+    <p>
+      For a payment request, select
+      <a href="#studio" data-go="invoice">Invoice</a>. Edit the ZEC amount and
+      supply a shielded-only testnet address. Open the ZIP 321 request in a
+      compatible wallet. zkOrchid never signs or sends funds.
+    </p>
+  </div>
+</section>
+<section id="roadmap" class="wrap info">
+  <div>
+    <div class="eyebrow">03 / Roadmap</div>
+    <h2>Native contracts</h2>
+  </div>
+  <div>
+    <p>
+      Today, zkOrchid verifies application proofs in your browser. Zcash nodes
+      enforce their own transaction rules. A native contract would need
+      consensus rules for proof verification, state updates and the conditions
+      under which shielded funds can move.
+    </p>
+    <p>
+      That work requires a protocol proposal, independent review, node and
+      wallet implementations, testnet trials and network activation. It remains
+      a research goal.
+    </p>
+  </div>
+</section>
