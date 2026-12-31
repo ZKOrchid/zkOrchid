@@ -87,7 +87,7 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
         "/" => (
             "zkOrchid — A language for shielded Zcash applications",
             "Write private logic for Zcash. Generate zero-knowledge proofs in your browser and let anyone verify the result without seeing your private inputs.",
-            include_str!("../web/home.html").to_owned(),
+            release_page(include_str!("../web/home.html")),
         ),
         "/docs" => (
             "Language reference · zkOrchid",
@@ -97,7 +97,7 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
         "/playground" => (
             "Proof playground · zkOrchid",
             "Run zkOrchid code, generate a Halo 2 proof and verify it in your browser. Try a shielded Zcash payment request on testnet.",
-            r#"<div class="wrap studio-heading"><div class="eyebrow"><i></i> WebAssembly / Halo 2</div><h1>Proof <em>playground.</em></h1></div>{{studio}}"#.to_owned(),
+            include_str!("../web/playground.html").to_owned(),
         ),
         "/tools" => (
             "Developer tools · zkOrchid",
@@ -119,38 +119,82 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
             "Check a download against the published SHA-256 checksums on your device or verify a proof against the original program.",
             release_page(include_str!("../web/verification.html")),
         ),
-        "/registry"=>return Some(("application/json",crate::packages::registry().to_string().into_bytes())),
-        _=>{
-            let (mime,bytes):(&str,&[u8])=match path{
-                "/sdk"=>("text/plain; charset=utf-8",include_bytes!("../sdk/README.md")),
-                "/invoice.zko"=>("text/plain",include_bytes!("../examples/invoice.zko")),
-                "/verify.js"=>("text/javascript",include_bytes!("../web/verify.js")),
-                "/threshold.zko"=>("text/plain",include_bytes!("../examples/threshold.zko")),
-                "/clamp.zko"=>("text/plain",include_bytes!("../examples/clamp.zko")),
-                "/basket.zko"=>("text/plain",include_bytes!("../examples/basket.zko")),
-                "/zkorchid-share.jpg"=>("image/jpeg",include_bytes!("../web/zkorchid-share.jpg")),
-                "/orchid.png"=>("image/png",include_bytes!("../web/orchid.png")),
-                "/flowers/unfurl.webp"=>("image/webp",include_bytes!("../web/flowers/unfurl.webp")),
-                "/flowers/sprig.webp"=>("image/webp",include_bytes!("../web/flowers/sprig.webp")),
-                "/flowers/silk.webp"=>("image/webp",include_bytes!("../web/flowers/silk.webp")),
-                "/flowers/blush.webp"=>("image/webp",include_bytes!("../web/flowers/blush.webp")),
-                "/flowers/nocturne.webp"=>("image/webp",include_bytes!("../web/flowers/nocturne.webp")),
-                "/flowers/porcelain.webp"=>("image/webp",include_bytes!("../web/flowers/porcelain.webp")),
-                "/flowers/canopy.webp"=>("image/webp",include_bytes!("../web/flowers/canopy.webp")),
-                "/style.css"=>("text/css",include_bytes!("../web/style.css")),
-                "/docs.js"=>("text/javascript",include_bytes!("../web/docs.js")),
-                "/spec"=>("text/plain; charset=utf-8",include_bytes!("../SPEC.md")),
-                "/security"=>("text/plain; charset=utf-8",include_bytes!("../SECURITY.md")),
-                "/app.js"=>("text/javascript",include_bytes!("../web/app.js")),
-                "/worker.js"=>("text/javascript",include_bytes!("../web/worker.js")),
-                "/runtime/zkorchid.js"=>("text/javascript",include_bytes!("../web/runtime/zkorchid.js")),
-                "/runtime/zkorchid_bg.wasm"=>("application/wasm",include_bytes!("../web/runtime/zkorchid_bg.wasm")),
-                _=>return None
+        "/registry" => {
+            return Some((
+                "application/json",
+                crate::packages::registry().to_string().into_bytes(),
+            ));
+        }
+        _ => {
+            let (mime, bytes): (&str, &[u8]) = match path {
+                "/sdk" => (
+                    "text/plain; charset=utf-8",
+                    include_bytes!("../sdk/README.md"),
+                ),
+                "/invoice.zko" => ("text/plain", include_bytes!("../examples/invoice.zko")),
+                "/qrcode.js" => ("text/javascript", include_bytes!("../web/qrcode.js")),
+                "/lab.js" => ("text/javascript", include_bytes!("../web/lab.js")),
+                "/threshold.json" => (
+                    "application/json",
+                    include_bytes!("../examples/threshold.json"),
+                ),
+                "/basket.json" => (
+                    "application/json",
+                    include_bytes!("../examples/basket.json"),
+                ),
+                "/verify.js" => ("text/javascript", include_bytes!("../web/verify.js")),
+                "/threshold.zko" => ("text/plain", include_bytes!("../examples/threshold.zko")),
+                "/clamp.zko" => ("text/plain", include_bytes!("../examples/clamp.zko")),
+                "/basket.zko" => ("text/plain", include_bytes!("../examples/basket.zko")),
+                "/zkorchid-share.jpg" => {
+                    ("image/jpeg", include_bytes!("../web/zkorchid-share.jpg"))
+                }
+                "/orchid.png" => ("image/png", include_bytes!("../web/orchid.png")),
+                "/flowers/unfurl.webp" => {
+                    ("image/webp", include_bytes!("../web/flowers/unfurl.webp"))
+                }
+                "/flowers/sprig.webp" => {
+                    ("image/webp", include_bytes!("../web/flowers/sprig.webp"))
+                }
+                "/flowers/silk.webp" => ("image/webp", include_bytes!("../web/flowers/silk.webp")),
+                "/flowers/blush.webp" => {
+                    ("image/webp", include_bytes!("../web/flowers/blush.webp"))
+                }
+                "/flowers/nocturne.webp" => {
+                    ("image/webp", include_bytes!("../web/flowers/nocturne.webp"))
+                }
+                "/flowers/porcelain.webp" => (
+                    "image/webp",
+                    include_bytes!("../web/flowers/porcelain.webp"),
+                ),
+                "/flowers/canopy.webp" => {
+                    ("image/webp", include_bytes!("../web/flowers/canopy.webp"))
+                }
+                "/style.css" => ("text/css", include_bytes!("../web/style.css")),
+                "/docs.js" => ("text/javascript", include_bytes!("../web/docs.js")),
+                "/spec" => ("text/plain; charset=utf-8", include_bytes!("../SPEC.md")),
+                "/security" => (
+                    "text/plain; charset=utf-8",
+                    include_bytes!("../SECURITY.md"),
+                ),
+                "/app.js" => ("text/javascript", include_bytes!("../web/app.js")),
+                "/worker.js" => ("text/javascript", include_bytes!("../web/worker.js")),
+                "/runtime/zkorchid.js" => (
+                    "text/javascript",
+                    include_bytes!("../web/runtime/zkorchid.js"),
+                ),
+                "/runtime/zkorchid_bg.wasm" => (
+                    "application/wasm",
+                    include_bytes!("../web/runtime/zkorchid_bg.wasm"),
+                ),
+                _ => return None,
             };
-            return Some((mime,bytes.to_vec()))
+            return Some((mime, bytes.to_vec()));
         }
     };
-    let script = if content.contains("{{studio}}") {
+    let script = if canonical == "/playground" {
+        r#"<script defer src="/lab.js"></script><script defer src="/app.js"></script>"#
+    } else if content.contains("{{studio}}") {
         r#"<script defer src="/app.js"></script>"#
     } else if path == "/verification" {
         r#"<script type="module" src="/verify.js"></script>"#
@@ -165,7 +209,15 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
         .replace("{{title}}", title)
         .replace("{{description}}", description)
         .replace("{{content}}", &content)
-        .replace("{{studio}}", include_str!("../web/studio.html"));
+        .replace("{{studio}}", include_str!("../web/studio.html"))
+        .replace(
+            "{{profile}}",
+            if canonical == "/playground" {
+                include_str!("../web/profile.html")
+            } else {
+                ""
+            },
+        );
     Some(("text/html; charset=utf-8", body.into_bytes()))
 }
 
@@ -202,6 +254,29 @@ mod tests {
             let (mime, bytes) = get(&path, host).unwrap();
             assert_eq!(mime, "image/webp");
             assert_eq!(&bytes[8..12], b"WEBP");
+        }
+    }
+
+    #[test]
+    fn playground_tools_are_available_on_the_full_page() {
+        let host = "http://127.0.0.1:7341";
+        for path in ["/", "/playground?view=invoice", "/downloads"] {
+            let html = String::from_utf8(get(path, host).unwrap().1).unwrap();
+            let full = path.starts_with("/playground");
+            assert!(!html.contains("{{"));
+            assert!(html.contains("github.com/ZKOrchid/zkOrchid/blob/main/README.md#install"));
+            assert_eq!(html.contains(r#"id="lab""#), full);
+            assert_eq!(html.contains(r#"src="/lab.js""#), full);
+            assert_eq!(html.contains(r#"id="invoice-qr""#), full);
+        }
+        for path in ["/lab.js", "/qrcode.js"] {
+            assert_eq!(get(path, host).unwrap().0, "text/javascript");
+        }
+        for path in ["/threshold.json", "/basket.json"] {
+            let (mime, bytes) = get(path, host).unwrap();
+            assert_eq!(mime, "application/json");
+            let cases: Vec<serde_json::Value> = serde_json::from_slice(&bytes).unwrap();
+            assert!(!cases.is_empty());
         }
     }
 

@@ -1,0 +1,26 @@
+<aside class="profile" aria-label="Program analysis">
+  <div id="circuit-profile">
+    <div class="caption">Circuit profile <span id="domain-size"></span></div>
+    <div id="profile-stats"></div>
+    <div id="cost-chart"></div>
+    <p id="insight"></p>
+    <button class="lab-link" id="trace-open">Trace dependencies ↓</button>
+  </div>
+  <div id="proof-profile" hidden>
+    <div class="caption">Proof details</div>
+    <div id="proof-stats"></div>
+    <label for="trusted-file">Compare expected source</label>
+    <input type="file" id="trusted-file" accept=".zko" />
+    <p id="source-match" role="status"></p>
+    <button class="lab-link" id="clear-trusted" hidden>Remove expected file</button>
+    <button class="lab-link" id="restore-proof">Restore original statement</button>
+  </div>
+  <div id="invoice-profile" hidden>
+    <div class="caption">Request details</div>
+    <div id="invoice-stats"></div>
+    <p id="address-check"></p>
+    <canvas id="invoice-qr" hidden role="img" aria-label="Scan this ZIP 321 payment request with a testnet wallet"></canvas>
+    <button class="lab-link" id="save-qr" hidden>Save QR image ↓</button>
+    <button class="lab-link" id="copy-uri" hidden>Copy ZIP 321 URI</button>
+  </div>
+</aside>

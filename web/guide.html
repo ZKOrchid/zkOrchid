@@ -8,6 +8,7 @@
       placeholder="Search chapters"
     />
     <a href="#start">Your first proof</a>
+    <a href="#playground">Using the playground</a>
     <a href="#syntax">Syntax &amp; types</a>
     <a href="#collections">Collections &amp; rules</a>
     <a href="#tests">Testing &amp; verification</a>
@@ -75,6 +76,31 @@ assert(count &gt; 0);
 let amount = total(price, count);
 reveal amount &gt;= minimum;</pre
     >
+    <h2 id="playground">Using the playground</h2>
+    <p>
+      In <a href="/playground">Prove</a>, choose <code>threshold.zko</code>
+      and run the three test cases. Change the minimum, enter the expected
+      result and add the current inputs to test a new boundary. Select
+      <strong>Trace dependencies</strong> to see which inputs affect the result.
+      The circuit profile estimates how many rows each operation uses.
+    </p>
+    <p>
+      Choose <strong>Generate proof</strong> to inspect the public statement and
+      save the proof as JSON. In <a href="/playground?view=verify">Verify</a>,
+      load that JSON and select your own copy of the program under
+      <strong>Compare expected source</strong>. Check the public inputs and
+      result, then verify. Try changing the result and verifying again.
+    </p>
+    <p>
+      In <a href="/playground?view=invoice">Invoice</a>, enter an amount and
+      a shielded-only testnet address. Check the amount in zatoshis and create
+      the request. You can copy the ZIP 321 link or save its QR code.
+    </p>
+    <p>
+      Work stays in this tab until you save a file. Reloading clears edits and
+      activity. Saved test cases include private inputs. A proof file includes
+      the full source, including comments, along with public inputs and the result.
+    </p>
     <h2 id="syntax">Writing programs</h2>
     <ul>
       <li>

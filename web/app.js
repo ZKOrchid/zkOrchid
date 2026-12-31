@@ -45,6 +45,7 @@ const labels = {
 const key = () => (view === "prove" ? $("program").value : view);
 let view = "prove",
   bundle,
+  pendingProof,
   url,
   revision = 0,
   timer,
@@ -64,7 +65,48 @@ worker.onerror = () => {
     task.reject(Error("Runtime unavailable. Reload this page."));
   tasks.clear();
 };
+const lab = $("lab") ? createLab() : null;
+const starterNames = Object.keys(initial);
+function colorCode() {
+  const text = $("source").value;
+  const pre = $("highlight");
+  if (pre.textContent === text + "\n") return;
+  const tokens = /\/\/[^\n]*|\b(?:private|public|fn|let|mut|return|assert|reveal|enum|struct|for|in|import|invoice|pay|testnet|true|false)\b|\b(?:u8|u16|u32|bool|ZEC|ShieldedAddress)\b|\b\d+(?:\.\d+)?\b|[a-zA-Z_]\w*(?=\()/g;
+  const fragment = document.createDocumentFragment();
+  let offset = 0;
+  for (const {0: word, index} of text.matchAll(tokens)) {
+    const token = document.createElement("span");
+    token.className = word.startsWith("/") ? "comment" : /^\d/.test(word) ? "number"
+      : /^(?:u\d+|bool|ZEC|ShieldedAddress)$/.test(word) ? "type"
+      : text[index + word.length] === "(" ? "call" : "keyword";
+    token.textContent = word;
+    fragment.append(text.slice(offset,index), token);
+    offset = index + word.length;
+  }
+  fragment.append(text.slice(offset) + "\n");
+  pre.replaceChildren(fragment);
+}
+function syncScroll() {
+  $("lines").scrollTop = $("highlight").scrollTop = $("source").scrollTop;
+  $("highlight").scrollLeft = $("source").scrollLeft;
+}
+function invoiceAmount() {
+  const match = $("source").value.match(/\bpay\s+recipient\s+(\S*)\s+ZEC;/);
+  $("amount").disabled = !match;
+  if (document.activeElement !== $("amount")) $("amount").value = match?.[1] || "";
+}
+$("amount").oninput = () => {
+  const amount = $("amount").value;
+  if (!/^\d*\.?\d*$/.test(amount)) {
+    $("amount").value = $("source").value.match(/\bpay\s+recipient\s+(\S*)\s+ZEC;/)?.[1] || "";
+    return;
+  }
+  $("source").value = $("source").value.replace(/(\bpay\s+recipient\s+)\S*(\s+ZEC;)/, (_, prefix, suffix) => prefix + amount + suffix);
+  $("source").oninput();
+};
+
 function reset(message = summary) {
+  $("elapsed").textContent = "";
   revision++;
   $("run").disabled = $("evaluate").disabled = false;
   $("status").textContent = message;
@@ -74,11 +116,15 @@ function reset(message = summary) {
     .value.split("\n")
     .map((_, i) => i + 1)
     .join("\n");
-  $("lines").scrollTop = $("source").scrollTop;
+  colorCode();
+  syncScroll();
+  if (view === "invoice") {
+    invoiceAmount();
+    lab?.invoice(revision);
+  }
+  if (view === "verify") lab?.compare();
 }
-$("source").onscroll = () => {
-  $("lines").scrollTop = $("source").scrollTop;
-};
+$("source").onscroll = syncScroll;
 function request(action, payload) {
   return new Promise((resolve, reject) => {
     const id = ++nextId;
@@ -87,6 +133,7 @@ function request(action, payload) {
   });
 }
 function inspect(data) {
+  lab?.profile(data);
   $("inspector").hidden = false;
   $("cost").textContent =
     data.rows +
@@ -191,6 +238,7 @@ function values(id) {
 }
 async function check() {
   const source = $("source").value;
+  const start = performance.now();
   const id = revision;
   try {
     const data = await request("check", { source });
@@ -213,6 +261,7 @@ async function check() {
     );
     $("all").hidden = data.inputs.reduce((n, i) => n + i.bits, 0) > 16;
     inspect(data);
+    lab?.log("Compile", start, data.instructions + " instructions");
     compiled = source;
     summary =
       "Checked · " +
@@ -223,6 +272,8 @@ async function check() {
     $("status").textContent = summary;
   } catch (e) {
     if (id === revision) {
+      lab?.log("Compile", start, "Error");
+      lab?.profile(null);
       $("status").textContent = e.message;
       const n = e.message.match(/at instruction (\d+)/)?.[1];
       if (n && !$("inspector").hidden) {
@@ -235,8 +286,19 @@ async function check() {
   }
 }
 function select(next) {
+  if (next === "verify" && pendingProof) {
+    $("file").value = "";
+    return loadProof(pendingProof);
+  }
   clearTimeout(timer);
   view = next;
+  const params = new URLSearchParams();
+  if (view !== "prove") params.set("view", view);
+  else if (starterNames.includes(key()) && key() !== "threshold") params.set("program", key());
+  const link = "/playground" + (params.size ? "?" + params : "");
+  $("expand-lab").href = link;
+  if (lab) history.replaceState(null, "", link);
+  lab?.selectMode(view);
   $("inspector").hidden = true;
   $("wasm").hidden = view !== "prove";
   for (const b of document.querySelectorAll("[data-view]")) {
@@ -262,6 +324,7 @@ function select(next) {
         : "Ready to compile";
   reset();
   if (view === "prove") {
+    compiled = "";
     $("all").hidden = true;
     check();
   }
@@ -275,6 +338,10 @@ $("program").onchange = () => {
 };
 $("source").oninput = () => {
   sources[key()] = $("source").value;
+  if (view === "prove") {
+    lab?.profile(null);
+    lab?.drawTests();
+  }
   $("inspector").hidden = true;
   clearTimeout(timer);
   if (view === "prove") {
@@ -296,28 +363,39 @@ $("studio").addEventListener("input", (event) => {
 });
 function loadProof(data) {
   if (
-    typeof data?.source !== "string" ||
-    typeof data.proof !== "string" ||
-    !Number.isSafeInteger(data.result)
+    typeof data?.source !== "string" || data.source.length > 8192 ||
+    typeof data.proof !== "string" || !data.proof || !atob(data.proof).length ||
+    ![2, 3, 4].includes(data.version) || !data.public || typeof data.public !== "object" ||
+    Array.isArray(data.public) || !Number.isSafeInteger(data.result) || data.result < 0 ||
+    Object.keys(data).some(k => !["source", "proof", "result", "version", "public"].includes(k))
   )
     throw Error("Invalid proof file.");
-  bundle = data;
+  pendingProof = null;
+  bundle = null;
   sources.verify = data.source;
   $("public").replaceChildren();
   $("result").value = data.result;
   select("verify");
+  $("run").disabled = true;
+  $("status").textContent = "Checking proof file…";
   const id = revision;
   request("check", { source: data.source })
     .then((spec) => {
       if (id !== revision) return;
       if (
         !spec.inputs ||
-        Object.keys(data.public || {}).length !==
+        spec.inputs.some(i => i.public && (!Object.hasOwn(data.public, i.name) ||
+          !Number.isSafeInteger(data.public[i.name]) || data.public[i.name] < 0 ||
+          data.public[i.name] > (i.limit ?? 2 ** i.bits - 1))) ||
+        Object.keys(data.public).length !==
           spec.inputs.filter((i) => i.public).length
       ) {
-        bundle = null;
         throw Error("Public fields do not match this program.");
       }
+      bundle = data;
+      $("run").disabled = false;
+      $("status").textContent = summary;
+      lab?.remember(data);
       $("public").replaceChildren(
         ...spec.inputs
           .filter((i) => i.public)
@@ -327,7 +405,10 @@ function loadProof(data) {
       );
     })
     .catch((e) => {
-      if (id === revision) reset(e.message);
+      if (id === revision) {
+        bundle = null;
+        reset(e.message);
+      }
     });
 }
 $("file").onchange = async () => {
@@ -355,10 +436,10 @@ $("upload").onchange = async () => {
   if (file.size > 8192)
     return reset("Open a source file of at most 8192 bytes.");
   const source = await file.text();
-  if (!sources.user && !$("program").querySelector('[value="user"]'))
-    $("program").add(new Option("opened.zko", "user"));
-  sources.user = source;
-  $("program").value = "user";
+  const name = "file-" + $("program").length;
+  sources[name] = source;
+  $("program").add(new Option(file.name, name));
+  $("program").value = name;
   $("program").onchange();
 };
 function link(label, href) {
@@ -386,10 +467,13 @@ $("evaluate").onclick = () => execute("run");
 $("run").onclick = () => execute(view);
 async function execute(action) {
   clearTimeout(timer);
-  if (["run", "prove"].includes(action) && compiled !== $("source").value) {
+  if (view === "prove" && compiled !== $("source").value) {
+    const before = revision;
     await check();
+    if (revision !== before) return;
     if (!compiled || compiled !== $("source").value) return;
   }
+  const start = performance.now();
   reset("Working…");
   const id = revision;
   $("run").disabled = $("evaluate").disabled = true;
@@ -400,6 +484,7 @@ async function execute(action) {
     if (action === "invoice") payload.recipient = $("recipient").value;
     if (action === "verify") {
       if (!bundle) throw Error("Load a proof file first.");
+      lab?.checkTrusted();
       Object.assign(payload, {
         proof: bundle.proof,
         version: bundle.version,
@@ -409,6 +494,9 @@ async function execute(action) {
     }
     const data = await request(action, payload);
     if (id !== revision) return;
+    lab?.result(action, data);
+    lab?.log(action, start, data.valid === false ? "Rejected" : "Completed");
+    $("elapsed").textContent = (performance.now() - start).toFixed(1) + " ms";
     if (action === "wasm") {
       download(
         Uint8Array.from(atob(data.wasm), (c) => c.charCodeAt(0)),
@@ -419,7 +507,10 @@ async function execute(action) {
     } else if (action === "fmt") {
       sources[key()] = $("source").value = data.source.trimEnd();
       reset("Formatted");
-      if (view === "prove") await check();
+      if (view === "prove") {
+        lab?.drawTests();
+        await check();
+      }
     } else if (action === "check-all") {
       $("status").textContent =
         "All " +
@@ -432,6 +523,7 @@ async function execute(action) {
       $("status").textContent =
         "Public result " + data.result + " · Evaluated without a proof";
     } else if (action === "prove") {
+      pendingProof = data;
       $("status").textContent =
         "Proof generated · Public result " +
         data.result +
@@ -488,6 +580,7 @@ async function execute(action) {
     }
   } catch (e) {
     if (id === revision) {
+      lab?.log(action, start, "Error");
       $("status").textContent = e.message;
       const n = e.message.match(/at instruction (\d+)/)?.[1];
       if (n && !$("inspector").hidden) {
@@ -537,9 +630,13 @@ Promise.all(
 )
   .then(() => {
     showThreshold(sources.threshold);
-    const pick = new URLSearchParams(location.search).get("program");
+    lab?.examples();
+    const params = new URLSearchParams(location.search);
+    const pick = params.get("program");
     if (["product", "clamp", "limits", "basket"].includes(pick))
       $("program").value = pick;
-    if (view === "prove") select(pick === "invoice" ? "invoice" : "prove");
+    const mode = params.get("view");
+    if (view === "prove")
+      select(pick === "invoice" || mode === "invoice" ? "invoice" : mode === "verify" ? "verify" : "prove");
   })
   .catch(() => reset("Unable to load program files."));

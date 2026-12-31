@@ -1,0 +1,73 @@
+<div id="lab">
+  <div class="wrap studio-heading">
+    <div>
+      <div class="eyebrow"><i></i> zkOrchid / WebAssembly</div>
+      <h1>Proof <em>playground.</em></h1>
+    </div>
+    <div class="actions">
+      <a href="/docs" target="_blank" rel="noopener">Language guide ↗</a>
+      <button id="new-program" class="docs">＋ New file</button>
+    </div>
+  </div>
+  {{studio}}
+  <section class="wrap bench" aria-label="Playground tools">
+    <div class="bench-tabs" aria-label="Inspect this session" role="group">
+      <button data-pane="cases" aria-pressed="true">Test cases</button>
+      <button data-pane="statement" aria-pressed="false">Proof JSON</button>
+      <button data-pane="journal" aria-pressed="false">Activity</button>
+    </div>
+    <div id="cases">
+      <div class="bench-row">
+        <p>Compare expected results with the current program. Test inputs stay in this tab.</p>
+        <div class="buttons">
+          <input id="cases-file" type="file" accept=".json,application/json" hidden />
+          <button id="import-cases">Import JSON</button>
+          <button id="save-cases">Save cases</button>
+          <button class="btn" id="test-run">Run tests →</button>
+        </div>
+      </div>
+      <div id="test-status" role="status"></div>
+      <div class="case-table">
+        <table>
+          <thead><tr><th>Case</th><th>Inputs</th><th>Expected</th><th>Actual</th><th>Outcome</th><th></th></tr></thead>
+          <tbody id="test-rows"></tbody>
+        </table>
+      </div>
+      <div class="bench-row case-add">
+        <label>Expected result <input id="expected" type="number" min="0" step="1" autocomplete="off" /></label>
+        <button id="add-case">＋ Add current inputs</button>
+        <button id="clear-cases">Clear cases</button>
+        <a href="/docs#tests" target="_blank" rel="noopener">Test format ↗</a>
+      </div>
+    </div>
+    <div id="statement" hidden>
+      <details id="paste">
+        <summary>Paste proof JSON</summary>
+        <textarea id="pasted" rows="5" aria-label="Proof JSON" spellcheck="false" autocomplete="off" maxlength="32768"></textarea>
+        <button id="load-paste" class="btn">Load proof →</button>
+        <p id="paste-status" role="status"></p>
+      </details>
+      <p id="empty-proof">Generate a proof or open a proof file to inspect the source, public values and proof bytes.</p>
+      <div id="proof-content" hidden>
+        <div class="bench-row">
+          <p id="proof-info"></p>
+          <div class="buttons">
+            <button id="proof-save">Save JSON</button>
+            <button id="proof-use" class="btn">Load in Verify →</button>
+            <button id="proof-clear">Clear</button>
+          </div>
+        </div>
+        <p>Most recent bundle, including the source and comments. Verification checks the values in the editor.</p>
+        <p id="proof-hash"></p>
+        <pre id="proof-json" tabindex="0"></pre>
+      </div>
+    </div>
+    <div id="journal" hidden>
+      <div class="bench-row">
+        <p>Elapsed times include the local worker queue. The last 30 operations stay in this tab.</p>
+        <button id="clear-log">Clear activity</button>
+      </div>
+      <ol id="events"></ol>
+    </div>
+  </section>
+</div>

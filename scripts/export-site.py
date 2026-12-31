@@ -28,9 +28,9 @@ ASSETS = {
         "/llms", "/llms.txt", "/sdk", "/spec", "/security", "/packages/payments",
         "/packages/ranges", "/invoice.zko", "/threshold.zko", "/clamp.zko", "/basket.zko",
     ),
-    "text/javascript": ("/app.js", "/worker.js", "/docs.js", "/verify.js", "/runtime/zkorchid.js"),
+    "text/javascript": ("/app.js", "/lab.js", "/qrcode.js", "/worker.js", "/docs.js", "/verify.js", "/runtime/zkorchid.js"),
     "text/css": ("/style.css",),
-    "application/json": ("/registry",),
+    "application/json": ("/registry", "/threshold.json", "/basket.json"),
     "application/wasm": ("/runtime/zkorchid_bg.wasm",),
     "application/octet-stream": (MANIFEST,),
     "image/jpeg": ("/zkorchid-share.jpg",),
@@ -113,8 +113,11 @@ def check(data):
     names = [re.fullmatch(r"[a-f0-9]{64}  (.+)", line) for line in data[MANIFEST].decode().splitlines()]
     if not all(names) or sorted(m[1] for m in names) != sorted(ARCHIVES):
         sys.exit("Unexpected release manifest.")
-    if MANIFEST.encode() not in data["/verification"] or any(p.encode() not in data["/downloads"] for p in REDIRECTS):
-        sys.exit("Missing download or verification links.")
+    if MANIFEST.encode() not in data["/verification"]:
+        sys.exit("Missing checksum link.")
+    for page in ("/", "/downloads"):
+        if any(f'href="{p}"'.encode() not in data[page] for p in REDIRECTS):
+            sys.exit(f"Missing platform download on {page}.")
 
 
 def config():

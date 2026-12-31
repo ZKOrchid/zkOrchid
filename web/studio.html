@@ -2,10 +2,17 @@
   <div class="panel">
     <div class="bar">
       <div class="tabs">
-        <button data-view="prove" aria-pressed="true">Prove</button
-        ><button data-view="verify" aria-pressed="false">Verify</button
-        ><button data-view="invoice" aria-pressed="false">Invoice</button>
+        <button data-view="prove" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Prove
+        </button>
+        <button data-view="verify" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>Verify
+        </button>
+        <button data-view="invoice" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 5h4"/></svg>Invoice
+        </button>
       </div>
+      <a id="expand-lab" href="/playground" target="_blank" rel="noopener">Full playground ↗</a>
       <small><i></i> <span id="runtime">On-device · Wasm</span></small>
     </div>
     <div class="work">
@@ -21,6 +28,8 @@
         </div>
         <div class="code">
           <pre id="lines" aria-hidden="true"></pre>
+          <div class="source-layer">
+          <pre id="highlight" aria-hidden="true"></pre>
           <textarea
             autocomplete="off"
             autocapitalize="off"
@@ -31,6 +40,7 @@
             wrap="off"
             rows="11"
           ></textarea>
+          </div>
         </div>
         <div class="tools" id="tools">
           <button id="open">Open</button
@@ -59,6 +69,7 @@
           </p>
         </div>
         <div id="verify" hidden>
+          <div class="caption">Public statement</div>
           <label
             >Proof file <input type="file" accept=".json" id="file"
           /></label>
@@ -72,6 +83,8 @@
           </p>
         </div>
         <div id="invoice" hidden>
+          <div class="caption">Payment request</div>
+          <label>Amount in ZEC<input id="amount" type="text" inputmode="decimal" autocomplete="off" /></label>
           <label
             >Shielded-only testnet address<input
               id="recipient"
@@ -88,6 +101,7 @@
           ><button id="run" class="btn">Generate proof →</button>
         </div>
       </div>
+      {{profile}}
     </div>
     <details id="inspector" hidden>
       <summary>Circuit inspector <span id="cost"></span></summary>
@@ -102,7 +116,7 @@
       </div>
     </details>
     <div class="output">
-      <div role="status" id="status">Ready to compile</div>
+      <div class="feedback"><div role="status" id="status">Ready to compile</div><small id="elapsed"></small></div>
       <div class="actions" id="links"></div>
     </div>
   </div>
