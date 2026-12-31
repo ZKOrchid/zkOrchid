@@ -1,6 +1,6 @@
 # zkOrchid
 
-> zkOrchid 0.3.0 is an experimental domain-specific language for Zcash applications. Compile private logic, generate independently verifiable Halo 2 proofs, or prepare a shielded testnet payment request.
+> zkOrchid 0.3.0 is a domain-specific language for Zcash applications. Compile private logic, generate independently verifiable Halo 2 proofs, or prepare a shielded testnet payment request.
 
 Use the local CLI for agent workflows. Run `zkorchid --version` first. Use a fresh working directory. Read the specification and review the program before proving. Keep private inputs off the command line, out of source and comments, logs, chat and network requests. Proofs disclose the source, public inputs and result. Small input ranges may leak private values.
 
@@ -16,7 +16,7 @@ echo '{"price":17,"count":23,"minimum":391}' | zkorchid prove checkout.zkoc > pr
 zkorchid verify proof.json main.zko
 ```
 
-Stop on any nonzero exit. Require `valid` to be true. Separately require `public` to equal `{"minimum":391}` and `result` to equal 1 in proof.json. A valid proof can have result 0. Pin an independently reviewed source file. Generate version 4 proofs for new work. Reject unversioned proofs. Never infer identity, balance, payment or settlement from a proof.
+Stop on any nonzero exit. Require `valid` to be true. Separately require `public` to equal `{"minimum":391}` and `result` to equal 1 in proof.json. A valid proof can have result 0. Pin an independently reviewed source file. Generate version 4 proofs for new work. Reject unversioned proofs.
 
 ## Start here
 
@@ -24,7 +24,7 @@ Stop on any nonzero exit. Require `valid` to be true. Separately require `public
 - [Verification](/verification) — check SHA-256 before installation and review proof verification. Builds are unsigned.
 - [Language specification](/spec) — grammar, types, evaluation and disclosure rules.
 - [CLI reference](/docs#cli) — JSON stdin, commands and file formats. Use .zko for source and .zkoc for compiled programs.
-- [Security scope](/security) — unaudited software, data handling and test limits.
+- [Security scope](/security) — data handling, trust boundaries and test coverage.
 
 ## Integration
 

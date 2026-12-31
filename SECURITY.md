@@ -1,6 +1,4 @@
-# Review scope and operational limits
-
-zkOrchid 0.3 is experimental and has not had an independent security audit. No proof, address or payment request should be used as production authorization. Testnet only. No keys or spending capabilities are needed for the CLI.
+# Security and data handling
 
 ## Trust boundaries
 

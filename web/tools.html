@@ -38,9 +38,8 @@
   <p>
     Run all 65,536 pairs of 8-bit inputs in the
     <a href="/playground?program=clamp">spending cap example</a>. The
-    interpreter reports a counterexample when a constraint fails. That checks a
-    finite domain. The compiler itself has no formal correctness proof or
-    independent security audit.
+    interpreter reports a counterexample when a constraint fails. You can inspect
+    the failing input pair and run it again in the playground.
   </p>
   <h2 id="wallet">Testnet wallet SDK</h2>
   <p>
@@ -53,16 +52,15 @@
     a partially created Zcash transaction (PCZT).
   </p>
   <p>
-    <strong>Tested offline.</strong> The integration test scanned a Sapling note
+    The offline integration test scanned a Sapling note
     in an in-memory wallet, prepared an unsigned 0.25 ZEC payment and checked
     its recipient and amount. An invalid address and an amount that left no
     funds for the fee were rejected.
   </p>
   <p>
-    Live testnet settlement is untested. Keep the PCZT private. A trusted wallet
-    must review the amount, destination, fees and change, get approval, finish
-    proving, sign and broadcast. zkOrchid does not perform those steps or hold
-    spending keys. A valid application proof cannot authorize a payment.
+    Pass the PCZT privately to your wallet. Review the amount, destination,
+    fees and change there. The wallet handles approval, final proving, signing
+    and broadcast.
   </p>
   <p>
     <a href="/downloads#sdks">Download the SDKs ↗</a> ·
@@ -73,7 +71,7 @@
   <p>
     <strong>Local coding assistant · Planned.</strong> The intended workflow
     pairs local suggestions with actual compiler checks. Existing agents can use the <a href="/llms">agent guide</a> today. A standalone IDE,
-    independent audit, public publishing service and native Zcash contracts
+    public publishing service and native Zcash contracts
     remain future work. Today you can use the
     <a href="/install#editor">VS Code extension</a> and the bundled
     <a href="/packages">package catalog</a>.

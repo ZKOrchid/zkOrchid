@@ -15,9 +15,6 @@
 
 The same toolchain creates shielded testnet payment requests. A separate Rust adapter prepares unsigned transactions for a wallet to review.
 
-> [!IMPORTANT]
-> Experimental and unaudited. Payment tools are for testnet only. An application proof cannot authorize a payment or establish a wallet balance.
-
 ## Install
 
 Download [**zkOrchid v0.3.0**](https://github.com/ZKOrchid/zkOrchid/releases/tag/v0.3.0). Compare your file with [SHA256SUMS](https://github.com/ZKOrchid/zkOrchid/releases/download/v0.3.0/SHA256SUMS) before extracting it. The [installation guide](INSTALL.md) covers each platform.

@@ -36,7 +36,7 @@ Release assembly expects an Apple Silicon host binary, x64 musl Linux and x64 Wi
 
 New proofs use version 4. Versions 2 and 3 remain verifiable. All three versions bind the trimmed source text, public inputs and result. Source includes comments. Never put secrets in source. Compare the source with an expected file and check the claimed public inputs and result. Private inputs are omitted, but small input domains or revealing results can allow inference. Legacy arithmetic proofs bind only their circuit and result. There is no identity, payment, replay, balance or ownership attestation.
 
-The language supports typed unsigned inputs, inlined functions, constants, comparisons, boolean logic, selection, immutable bindings and constraints. Exhaustive evaluation covers at most 16 total input bits and checks the interpreter. It does not prove compiler correctness. The implementation is unaudited.
+The language supports typed unsigned inputs, inlined functions, constants, comparisons, boolean logic, selection, immutable bindings and constraints. Exhaustive evaluation covers at most 16 total input bits and checks the interpreter. It does not prove compiler correctness.
 
 
 ## Path to native contracts

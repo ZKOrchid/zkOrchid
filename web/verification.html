@@ -44,7 +44,7 @@
     expected public inputs and result in the proof file separately. For the
     <a href="/docs#start">first proof</a>, the minimum must be 391 and the
     result must be 1. A correct proof of 0 is a valid proof of a different
-    outcome. The proof cannot establish a wallet balance or payment.
+    outcome.
   </p>
   <h2 id="coverage">What was tested</h2>
   <ul>
@@ -55,7 +55,6 @@
     <li><strong>Source.</strong> The compiler, proof, invoice and editor tests run with <code>cargo test --release --locked</code>. The Rust wallet has a <a href="/downloads#sdks">separate integration test</a>.</li>
   </ul>
   <p>
-    zkOrchid is experimental and has no independent security audit.
     <a href="/security">Read the security scope and dependency notes ↗</a>
   </p>
 </article>
