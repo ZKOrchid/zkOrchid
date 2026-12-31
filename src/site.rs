@@ -96,7 +96,11 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                 "/clamp.zko"=>("text/plain",include_bytes!("../examples/clamp.zko")),
                 "/basket.zko"=>("text/plain",include_bytes!("../examples/basket.zko")),
                 "/orchid.png"=>("image/png",include_bytes!("../web/orchid.png")),
-                "/mark.svg"=>("image/svg+xml",include_bytes!("../web/mark.svg")),
+                "/flowers/silk.webp"=>("image/webp",include_bytes!("../web/flowers/silk.webp")),
+                "/flowers/blush.webp"=>("image/webp",include_bytes!("../web/flowers/blush.webp")),
+                "/flowers/nocturne.webp"=>("image/webp",include_bytes!("../web/flowers/nocturne.webp")),
+                "/flowers/porcelain.webp"=>("image/webp",include_bytes!("../web/flowers/porcelain.webp")),
+                "/flowers/canopy.webp"=>("image/webp",include_bytes!("../web/flowers/canopy.webp")),
                 "/style.css"=>("text/css",include_bytes!("../web/style.css")),
                 "/docs.js"=>("text/javascript",include_bytes!("../web/docs.js")),
                 "/spec"=>("text/plain; charset=utf-8",include_bytes!("../SPEC.md")),
@@ -119,8 +123,14 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
     } else {
         ""
     };
+    let canonical = match path {
+        "/guide" => "/docs",
+        "/install" | "/downloads/" => "/downloads",
+        _ => path,
+    };
     let body = include_str!("../web/index.html")
         .replace("{{script}}", script)
+        .replace("{{canonical}}", canonical)
         .replace("{{title}}", page.0)
         .replace("{{content}}", &page.1)
         .replace("{{studio}}", include_str!("../web/studio.html"));
@@ -130,6 +140,31 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
 #[cfg(test)]
 mod tests {
     use super::get;
+    #[test]
+    fn homepage_uses_the_orchid_photographs() {
+        let host = "http://127.0.0.1:7341";
+        let home = String::from_utf8(get("/?look=3", host).unwrap().1).unwrap();
+        assert!(home.contains("https://zkorchid.com/\""));
+        assert!(
+            !home
+                .split("<main>")
+                .nth(1)
+                .unwrap()
+                .split("</main>")
+                .next()
+                .unwrap()
+                .contains("/orchid.png")
+        );
+        let css = include_str!("../web/style.css");
+        for name in ["silk", "blush", "nocturne", "porcelain", "canopy"] {
+            let path = format!("/flowers/{name}.webp");
+            assert!(css.contains(&path));
+            let (mime, bytes) = get(&path, host).unwrap();
+            assert_eq!(mime, "image/webp");
+            assert_eq!(&bytes[8..12], b"WEBP");
+        }
+    }
+
     #[test]
     fn guide_links_and_release_routes_resolve() {
         let host = "http://127.0.0.1:7341";

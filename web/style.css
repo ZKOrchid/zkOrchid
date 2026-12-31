@@ -80,8 +80,17 @@ header .wrap {
   letter-spacing: -2px;
   gap: 9px;
 }
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand img,
+.foot-brand img {
+  border-radius: 50%;
+}
 .brand img {
-  width: 39px;
+  width: 42px;
   height: auto;
 }
 nav {
@@ -97,34 +106,143 @@ span {
   font-size: 1.15em;
 }
 .hero {
+  --ground: #e3e1f5;
+  --wash: #f8f7fb;
+  --accent: #8b236a;
+  --photo: url("/flowers/silk.webp");
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 53% 72% at 87% 44%, #c6c2e5 8%, transparent 100%),
-    linear-gradient(112deg, #eeedea 0%, var(--paper) 29%, var(--mist) 80%);
+  background: linear-gradient(112deg, var(--wash), var(--ground) 55%);
   border-bottom: 1px solid var(--line);
 }
 .hero-inner {
-  position: relative;
-  padding: clamp(70px, 6vw, 94px) 0 clamp(104px, 8.1vw, 138px);
-}
-.copy {
-  position: relative;
-  z-index: 1;
+  padding: clamp(68px, 6vw, 96px) 0 clamp(105px, 8.5vw, 138px);
 }
 .bloom {
   position: absolute;
-  width: min(54%, 660px);
-  aspect-ratio: 1;
-  top: 47%;
-  right: -3%;
-  transform: translateY(-50%);
-  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 51%;
+  background: var(--photo) center 47% / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 26%);
 }
-.bloom img {
-  display: block;
-  width: 100%;
-  height: auto;
-  mask-image: radial-gradient(closest-side, black 61%, transparent 99%);
+.hero em {
+  color: var(--accent);
+}
+.hero i {
+  background-color: var(--accent);
+}
+.hero[data-look="2"] {
+  --ground: #ffedf2;
+  --wash: #fff9f6;
+  --accent: #bd124e;
+  --photo: url("/flowers/blush.webp");
+}
+.hero[data-look="2"] h1 {
+  font: 500 clamp(48px, 5.5vw, 80px)/1.03 "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -.06em;
+}
+.hero[data-look="2"] em {
+  font-family: Georgia, serif;
+  letter-spacing: -.055em;
+}
+.hero[data-look="2"] .bloom {
+  width: 49%;
+  mask-image: none;
+  border-radius: 45% 0 0 45%;
+}
+.hero[data-look="3"] {
+  --ground: #160615;
+  --wash: #211124;
+  --accent: #f6aeeb;
+  --photo: url("/flowers/nocturne.webp");
+  color: #fff8ff;
+}
+.hero[data-look="3"] .copy p,
+.hero[data-look="3"] .eyebrow {
+  color: #ddd1dd;
+}
+.hero[data-look="3"] .btn {
+  color: #251022;
+  background: #fae7ff;
+}
+.hero[data-look="3"] .btn:hover {
+  background: var(--accent);
+}
+.hero[data-look="3"] a:not(.btn):hover {
+  color: var(--accent);
+}
+body:has(.hero[data-look="3"]) header {
+  color: #fff8ff;
+  background: #201023;
+  border-color: #ffffff24;
+  --orchid: #f6aeeb;
+}
+.hero[data-look="4"] {
+  --ground: #f6efe4;
+  --wash: #f6efe4;
+  --accent: #95452c;
+  --photo: url("/flowers/porcelain.webp");
+}
+.hero[data-look="4"] .bloom {
+  width: 46%;
+  mask-image: none;
+}
+.hero[data-look="4"] h1 {
+  font-family: Georgia, serif;
+  font-size: min(5.4vw, 78px);
+  letter-spacing: -.06em;
+  line-height: 1.1;
+}
+.hero[data-look="5"] {
+  --ground: #e3e9df;
+  --wash: #f3f5ef;
+  --accent: #9a2463;
+  --photo: url("/flowers/canopy.webp");
+  color: #1c3828;
+}
+.hero[data-look="5"] .bloom {
+  inset: 7% max(6%, (100% - 1240px) / 2) 13% auto;
+  width: min(40%, 550px);
+  mask-image: none;
+  border-radius: 50% 50% 10px 10px / 44% 44% 10px 10px;
+}
+.hero[data-look="5"] .btn {
+  background: #1c3828;
+  border-radius: 50px;
+}
+.hero[data-look="5"] .btn:hover {
+  background: var(--accent);
+}
+#looks:not([hidden]) {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  right: max(6%, (100% - 1240px) / 2);
+  bottom: 60px;
+  padding: 5px;
+  background: #fffffff2;
+  color: var(--ink);
+  border-radius: 30px;
+  box-shadow: 0 2px 20px #16061520;
+  font: 13px var(--mono);
+}
+#looks output {
+  margin: 0 13px;
+  font: 500 14px "Helvetica Neue", Arial, sans-serif;
+}
+#looks button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+#looks button:hover {
+  background: var(--mist);
+}
+#looks button[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
 }
 .hero + #studio {
   position: relative;
@@ -158,7 +276,7 @@ h2 {
   font:
     normal clamp(62px, 6.6vw, 96px)/0.99 "Times New Roman",
     serif;
-  letter-spacing: -0.062em;
+  letter-spacing: -0.051em;
   margin: 29px 0 22px;
 }
 em {
@@ -357,18 +475,36 @@ footer {
   nav {
     display: none;
   }
-  .hero {
-    background: radial-gradient(ellipse 90% 53% at 50% 84%, #c6c2e5, transparent), linear-gradient(#f7f7f7, #eeedf0);
-  }
   .hero-inner {
-    padding: 44px 0 0;
+    padding: 40px 0 0;
   }
-  .bloom {
+  .hero .bloom,
+  .hero[data-look] .bloom {
     position: relative;
     inset: auto;
-    transform: none;
-    margin: -2% auto 0;
-    width: min(100%, 420px);
+    width: 100%;
+    height: clamp(310px, 85vw, 485px);
+    margin: 10px auto 0;
+    border-radius: 0;
+    background-position: center 50%;
+    mask-image: linear-gradient(transparent, #000 21%);
+  }
+  .hero[data-look="2"] .bloom,
+  .hero[data-look="5"] .bloom {
+    border-radius: 48% 48% 0 0 / 22% 22% 0 0;
+    mask-image: none;
+    margin-top: 32px;
+  }
+  .hero[data-look="2"] h1 {
+    font-size: min(10vw, 75px);
+  }
+  .hero[data-look="4"] h1 {
+    font-size: min(9.5vw, 75px);
+  }
+  #looks:not([hidden]) {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: 40px;
   }
   .hero + #studio {
     margin-top: -22px;
@@ -396,7 +532,7 @@ footer {
     gap: 0;
   }
   h1 {
-    font-size: 10.8vw;
+    font-size: min(11.4vw, 78px);
   }
   .editor,
   .controls,

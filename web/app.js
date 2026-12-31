@@ -1,4 +1,20 @@
 const $ = (id) => document.getElementById(id);
+const looks = $("looks");
+if (looks && new URLSearchParams(location.search).has("look")) {
+  const buttons = [...looks.querySelectorAll("button")];
+  function selectLook(active) {
+    const id = buttons.indexOf(active) + 1;
+    looks.closest(".hero").dataset.look = id;
+    looks.querySelector("output").value = active.getAttribute("aria-label").slice(3);
+    buttons.forEach((button) => button.setAttribute("aria-pressed", button === active));
+    const address = new URL(location.href);
+    address.searchParams.set("look", id);
+    history.replaceState(null, "", address);
+  }
+  buttons.forEach((button) => button.addEventListener("click", () => selectLook(button)));
+  selectLook(buttons[Number(new URLSearchParams(location.search).get("look")) - 1] || buttons[0]);
+  looks.hidden = false;
+}
 const sources = {
   threshold: "",
   product: "private x: u16;\nprivate y: u16;\n\nreveal x * y;",
