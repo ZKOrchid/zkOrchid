@@ -35,7 +35,7 @@ ASSETS = {
     "application/octet-stream": (MANIFEST,),
     "image/jpeg": ("/zkorchid-share.jpg",),
     "image/png": ("/orchid.png",),
-    "image/webp": tuple(f"/flowers/{name}.webp" for name in ("silk", "blush", "nocturne", "porcelain", "canopy")),
+    "image/webp": tuple(f"/flowers/{name}.webp" for name in ("silk", "blush", "nocturne", "porcelain", "canopy", "unfurl", "sprig")),
 }
 TYPES = {path: mime for mime, paths in ASSETS.items() for path in paths}
 ROUTES = set(HTML) | TYPES.keys() | REDIRECTS.keys()

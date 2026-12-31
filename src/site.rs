@@ -130,6 +130,8 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                 "/basket.zko"=>("text/plain",include_bytes!("../examples/basket.zko")),
                 "/zkorchid-share.jpg"=>("image/jpeg",include_bytes!("../web/zkorchid-share.jpg")),
                 "/orchid.png"=>("image/png",include_bytes!("../web/orchid.png")),
+                "/flowers/unfurl.webp"=>("image/webp",include_bytes!("../web/flowers/unfurl.webp")),
+                "/flowers/sprig.webp"=>("image/webp",include_bytes!("../web/flowers/sprig.webp")),
                 "/flowers/silk.webp"=>("image/webp",include_bytes!("../web/flowers/silk.webp")),
                 "/flowers/blush.webp"=>("image/webp",include_bytes!("../web/flowers/blush.webp")),
                 "/flowers/nocturne.webp"=>("image/webp",include_bytes!("../web/flowers/nocturne.webp")),
@@ -186,7 +188,15 @@ mod tests {
                 .contains("/orchid.png")
         );
         let css = include_str!("../web/style.css");
-        for name in ["silk", "blush", "nocturne", "porcelain", "canopy"] {
+        for name in [
+            "silk",
+            "blush",
+            "nocturne",
+            "porcelain",
+            "canopy",
+            "unfurl",
+            "sprig",
+        ] {
             let path = format!("/flowers/{name}.webp");
             assert!(css.contains(&path));
             let (mime, bytes) = get(&path, host).unwrap();

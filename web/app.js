@@ -501,6 +501,33 @@ async function execute(action) {
     if (id === revision) $("run").disabled = $("evaluate").disabled = false;
   }
 }
+function showThreshold(source) {
+  const control = $("limit-control");
+  if (!control) return;
+  const example = control.closest("figure");
+  const { price, count, minimum } = initial.threshold;
+  $("unit-price").textContent = price;
+  $("quantity").textContent = count;
+  control.min = minimum - 40;
+  control.max = minimum + 40;
+  control.value = minimum;
+  async function evaluate() {
+    const minimum = control.valueAsNumber;
+    $("limit-value").textContent = minimum;
+    $("answer").textContent = "…";
+    try {
+      const { result } = await request("run", { source, inputs: { price, count, minimum } });
+      if (control.valueAsNumber !== minimum) return;
+      $("answer").textContent = result ? "1 · Minimum met" : "0 · Below minimum";
+      example.hidden = false;
+    } catch {
+      $("answer").textContent = "Evaluation unavailable";
+    }
+  }
+  control.oninput = evaluate;
+  evaluate();
+}
+
 Promise.all(
   ["threshold", "clamp", "basket"].map(async (name) => {
     const r = await fetch("/" + name + ".zko");
@@ -509,6 +536,7 @@ Promise.all(
   }),
 )
   .then(() => {
+    showThreshold(sources.threshold);
     const pick = new URLSearchParams(location.search).get("program");
     if (["product", "clamp", "limits", "basket"].includes(pick))
       $("program").value = pick;
