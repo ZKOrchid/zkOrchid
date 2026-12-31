@@ -1,0 +1,1 @@
+{"Private input":{"prefix":"priv","body":"private ${1:amount}: ${2:u32};"},"Threshold":{"prefix":"threshold","body":["private ${1:amount}: ZEC;","public ${2:minimum}: ZEC;","reveal $1 >= $2;"]},"Bounded loop":{"prefix":"loop","body":["for ${1:i} in 0..${2:3} {","    $0","}"]}}

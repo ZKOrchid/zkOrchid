@@ -1,0 +1,21 @@
+{
+  "name":"zkorchid-language",
+  "displayName":"zkOrchid",
+  "icon":"orchid.png",
+  "publisher":"zkorchid",
+  "version":"0.3.0",
+  "repository":{"type":"git","url":"https://github.com/ZKOrchid/zkOrchid.git","directory":"editors/vscode"},
+  "description":"zkOrchid programs, editor tools and proof diagnostics.",
+  "engines":{"vscode":"^1.96.0"},
+  "categories":["Programming Languages"],
+  "main":"./extension.js",
+  "activationEvents":["onLanguage:zkorchid"],
+  "contributes":{
+    "languages":[{"id":"zkorchid","extensions":[".zko"],"aliases":["zkOrchid"],"configuration":"./language.json"}],
+    "grammars":[{"language":"zkorchid","scopeName":"source.zkorchid","path":"./syntax.json"}],
+    "snippets":[{"language":"zkorchid","path":"./snippets.json"}],
+    "configuration":{"title":"zkOrchid","properties":{"zkorchid.serverPath":{"type":"string","default":"zkorchid","scope":"machine","description":"Path to the zkOrchid executable."}}}
+  },
+  "dependencies":{"vscode-languageclient":"9.0.1"},
+  "devDependencies":{"@vscode/vsce":"3.6.2"}
+}
