@@ -6,24 +6,24 @@
     </div>
     <div class="actions">
       <a href="/docs" target="_blank" rel="noopener">Language guide ↗</a>
-      <button id="new-program" class="docs">＋ New file</button>
+      <button id="new-program" class="docs" aria-description="Start a blank .zko program. Switch back to your other files in the program menu.">＋ New file</button>
     </div>
   </div>
   {{studio}}
   <section class="wrap bench" aria-label="Playground tools">
     <div class="bench-tabs" aria-label="Inspect this session" role="group">
-      <button data-pane="cases" aria-pressed="true">Test cases</button>
-      <button data-pane="statement" aria-pressed="false">Proof JSON</button>
-      <button data-pane="journal" aria-pressed="false">Activity</button>
+      <button data-pane="cases" aria-description="Test the program with different inputs and check the answers." aria-pressed="true">Test cases</button>
+      <button data-pane="statement" aria-description="Inspect, paste or save a proof and its public statement." aria-pressed="false">Proof JSON</button>
+      <button data-pane="journal" aria-description="See the last 30 operations with their outcomes and elapsed times." aria-pressed="false">Activity</button>
     </div>
     <div id="cases">
       <div class="bench-row">
         <p>Compare expected results with the current program. Test inputs stay in this tab.</p>
         <div class="buttons">
           <input id="cases-file" type="file" accept=".json,application/json" hidden />
-          <button id="import-cases">Import JSON</button>
-          <button id="save-cases">Save cases</button>
-          <button class="btn" id="test-run">Run tests →</button>
+          <button id="import-cases" aria-description="Add cases from a JSON file with inputs and expected results.">Import JSON</button>
+          <button id="save-cases" aria-description="Download the test cases as JSON, including private input values.">Save cases</button>
+          <button class="btn" id="test-run" aria-description="Run the current program once per case and compare each result with its expected value.">Run tests →</button>
         </div>
       </div>
       <div id="test-status" role="status"></div>
@@ -34,9 +34,9 @@
         </table>
       </div>
       <div class="bench-row case-add">
-        <label>Expected result <input id="expected" type="number" min="0" step="1" autocomplete="off" /></label>
-        <button id="add-case">＋ Add current inputs</button>
-        <button id="clear-cases">Clear cases</button>
+        <div class="expected-field"><label for="expected">Expected result</label><input id="expected" type="number" min="0" step="1" autocomplete="off" /></div>
+        <button id="add-case" aria-description="Record the current program inputs and the answer you expect.">＋ Add current inputs</button>
+        <button id="clear-cases" aria-description="Remove all cases for this program from this tab.">Clear cases</button>
         <a href="/docs#tests" target="_blank" rel="noopener">Test format ↗</a>
       </div>
     </div>
@@ -44,7 +44,7 @@
       <details id="paste">
         <summary>Paste proof JSON</summary>
         <textarea id="pasted" rows="5" aria-label="Proof JSON" spellcheck="false" autocomplete="off" maxlength="32768"></textarea>
-        <button id="load-paste" class="btn">Load proof →</button>
+        <button id="load-paste" aria-description="Open the pasted proof in Verify so you can review the public values." class="btn">Load proof →</button>
         <p id="paste-status" role="status"></p>
       </details>
       <p id="empty-proof">Generate a proof or open a proof file to inspect the source, public values and proof bytes.</p>
@@ -52,9 +52,9 @@
         <div class="bench-row">
           <p id="proof-info"></p>
           <div class="buttons">
-            <button id="proof-save">Save JSON</button>
-            <button id="proof-use" class="btn">Load in Verify →</button>
-            <button id="proof-clear">Clear</button>
+            <button id="proof-save" aria-description="Download proof JSON with the complete source, public inputs and result.">Save JSON</button>
+            <button id="proof-use" aria-description="Load this proof and its original public statement in Verify." class="btn">Load in Verify →</button>
+            <button id="proof-clear" aria-description="Remove the loaded proof and expected file from this tab.">Clear</button>
           </div>
         </div>
         <p>Most recent bundle, including the source and comments. Verification checks the values in the editor.</p>
@@ -65,7 +65,7 @@
     <div id="journal" hidden>
       <div class="bench-row">
         <p>Elapsed times include the local worker queue. The last 30 operations stay in this tab.</p>
-        <button id="clear-log">Clear activity</button>
+        <button id="clear-log" aria-description="Clear the history of operations and timings in this tab.">Clear activity</button>
       </div>
       <ol id="events"></ol>
     </div>

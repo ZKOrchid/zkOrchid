@@ -43,6 +43,7 @@ for (const pre of document.querySelectorAll(".reference pre")) {
   bar.className = "codebar";
   const copy = document.createElement("button");
   copy.textContent = "Copy";
+  copy.setAttribute("aria-description", "Copy this code block to your clipboard.");
   copy.onclick = async () => {
     try {
       if (navigator.clipboard)

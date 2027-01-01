@@ -2,29 +2,41 @@
   <div class="panel">
     <div class="bar">
       <div class="tabs">
-        <button data-view="prove" aria-pressed="true">
+        <button data-view="prove" aria-pressed="true" aria-description="Edit a program, run it with your inputs or generate a Halo 2 proof.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Prove
         </button>
-        <button data-view="verify" aria-pressed="false">
+        <button data-view="verify" aria-pressed="false" aria-description="Check a proof against the program, public inputs and claimed result.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>Verify
         </button>
-        <button data-view="invoice" aria-pressed="false">
+        <button data-view="invoice" aria-pressed="false" aria-description="Create a shielded Zcash testnet payment request for a wallet.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 5h4"/></svg>Invoice
         </button>
       </div>
-      <a id="expand-lab" href="/playground" target="_blank" rel="noopener">Full playground ↗</a>
+      <a id="expand-lab" href="/playground" target="_blank" rel="noopener" aria-description="Open the full workspace in a new tab. Your edits and inputs stay here.">Full playground ↗</a>
       <small><i></i> <span id="runtime">On-device · Wasm</span></small>
     </div>
     <div class="work">
       <div class="editor">
-        <div class="caption">
-          <select aria-label="Program" id="program">
-            <option value="threshold">threshold.zko</option>
-            <option value="basket">basket.zko</option>
-            <option value="product">product.zko</option>
-            <option value="clamp">clamp.zko</option>
-            <option value="limits">limits.zko</option></select
-          ><span id="filename" hidden></span><span id="engine">Halo 2</span>
+        <div id="chooser">
+          <div class="program-select">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v2M3 19V9h18l-2 10z"/></svg>
+            <select aria-label="Choose a program" aria-describedby="program-detail" aria-description="Browse five starter programs and any files you open in this tab." id="program">
+              <optgroup label="Examples">
+                <option value="threshold" data-detail="Does price × count reach the public minimum?">threshold.zko</option>
+                <option value="basket" data-detail="Check three private amounts against a minimum when the basket is ready.">basket.zko</option>
+                <option value="product" data-detail="Multiply two private numbers and reveal their exact product.">product.zko</option>
+                <option value="clamp" data-detail="Cap a private amount at a public limit and reveal the final charge.">clamp.zko</option>
+                <option value="limits" data-detail="Is a private age within the public range, including both ends?">limits.zko</option>
+              </optgroup>
+              <optgroup id="my-files" label="Your files" hidden></optgroup>
+            </select>
+            <span>5 examples</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <p id="program-detail"></p>
+        </div>
+        <div class="caption" id="file-heading" hidden>
+          <span id="filename"></span><span id="engine"></span>
         </div>
         <div class="code">
           <pre id="lines" aria-hidden="true"></pre>
@@ -42,24 +54,29 @@
           ></textarea>
           </div>
         </div>
-        <div class="tools" id="tools">
-          <button id="open">Open</button
-          ><input
-            type="file"
-            accept=".zko"
-            hidden
-            id="upload"
-            aria-label="Source file"
-          />
-          <button id="format">Format</button
-          ><button id="save">Save source</button><button id="wasm">Wasm</button
-          ><button id="build">Build</button>
+        <div class="tools" id="tools" role="group" aria-label="File actions">
+          <button id="open" aria-description="Open an existing .zko source file from your device in this editor.">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 3h8v2m-17 9 3-8h16l-3 8z"/></svg>Open file
+          </button>
+          <input type="file" accept=".zko" hidden id="upload" aria-label="Source file" />
+          <button id="format" aria-description="Reformat the code in the editor. Your file on disk stays unchanged.">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M9 10h9M9 15h12M3 20h15m-15-5 3-3-3-3"/></svg>Format
+          </button>
+          <button id="save">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save .zko
+          </button>
+          <button id="wasm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19V12M3 8l9 4 9-4"/></svg>Export .wasm
+          </button>
+          <button id="build">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>Build .zkoc
+          </button>
         </div>
       </div>
       <div class="controls">
         <div id="prove">
           <div class="caption">
-            Program inputs<button id="all" hidden>Check all inputs</button>
+            Program inputs<button id="all" hidden aria-description="Evaluate every possible input combination and stop at the first error.">Check all inputs</button>
           </div>
           <div class="pair" id="fields"></div>
           <p>
@@ -71,12 +88,11 @@
         <div id="verify" hidden>
           <div class="caption">Public statement</div>
           <label
-            >Proof file <input type="file" accept=".json" id="file"
+            >Proof file <input type="file" accept=".json" id="file" aria-description="Load proof JSON from your device to inspect its public statement."
           /></label>
           <div class="pair" id="public"></div>
-          <label
-            >Public result <input type="number" id="result" min="0"
-          /></label>
+          <label for="result">Public result</label>
+          <input type="number" id="result" min="0" />
           <p>
             Check the source and result against what you expect before
             verifying.
@@ -96,15 +112,16 @@
             Review it in a testnet wallet.
           </p>
         </div>
+        <div id="answer-line" hidden></div>
         <div class="runbar">
-          <button id="evaluate">Run</button
+          <button id="evaluate" aria-description="Calculate the public result with the current inputs, without generating a proof.">Run code</button
           ><button id="run" class="btn">Generate proof →</button>
         </div>
       </div>
       {{profile}}
     </div>
     <details id="inspector" hidden>
-      <summary>Circuit inspector <span id="cost"></span></summary>
+      <summary aria-description="Explore each instruction, its inputs and the estimated work needed to prove it.">Circuit inspector <span id="cost"></span></summary>
       <div class="trace">
         <p id="warning"></p>
         <p id="trace"></p>

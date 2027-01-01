@@ -43,6 +43,37 @@ const labels = {
   invoice: "Create payment request →",
 };
 const key = () => (view === "prove" ? $("program").value : view);
+const originals = {};
+const savedInputs = new Map();
+function addProgram(name, filename, source) {
+  sources[name] = source;
+  $("my-files").hidden = false;
+  $("my-files").append(new Option(filename, name));
+  $("program").value = name;
+  $("program").onchange();
+}
+function basename() {
+  if (view !== "prove") return view;
+  return $("program").selectedOptions[0].text.replace(/\.zko$/i, "") || key();
+}
+function describeProgram() {
+  const option = $("program").selectedOptions[0];
+  $("program-detail").textContent = !option.dataset.detail
+    ? "Your file · Save .zko to keep a copy before leaving this page."
+    : sources[key()] === originals[key()] ? option.dataset.detail
+    : "Edited example · Save .zko to keep your changes.";
+}
+function explainResult(value) {
+  if ($("source").value !== originals[key()]) return "";
+  const descriptions = {
+    threshold: value ? "Minimum met" : "Below minimum",
+    basket: value ? "Basket meets minimum" : "Basket below minimum",
+    product: "Product of x and y",
+    clamp: "Final charge",
+    limits: value ? "Inside range" : "Outside range",
+  };
+  return " · " + descriptions[key()];
+}
 let view = "prove",
   bundle,
   pendingProof,
@@ -106,6 +137,7 @@ $("amount").oninput = () => {
 };
 
 function reset(message = summary) {
+  $("answer-line").hidden = true;
   $("elapsed").textContent = "";
   revision++;
   $("run").disabled = $("evaluate").disabled = false;
@@ -151,6 +183,7 @@ function inspect(data) {
     const row = document.createElement("button");
     row.className = "wire";
     row.type = "button";
+    row.setAttribute("aria-description", "Highlight every input and operation used by this instruction.");
     row.id = "gate-" + node.id;
     const label =
       op === "Input"
@@ -205,7 +238,36 @@ function inspect(data) {
   }
   $("gate-" + data.output).click();
 }
+function stepper(input, name) {
+  const box = document.createElement("div");
+  box.className = "number-box";
+  input.replaceWith(box);
+  box.append(input);
+  const update = () => {
+    up.disabled = input.max !== "" && input.valueAsNumber >= Number(input.max);
+    down.disabled = input.valueAsNumber <= Number(input.min);
+  };
+  function arrow(increase) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", (increase ? "Increase " : "Decrease ") + name);
+    button.onclick = () => {
+      if (increase) input.stepUp();
+      else input.stepDown();
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+    };
+    box.append(button);
+    return button;
+  }
+  const up = arrow(true), down = arrow(false);
+  input.addEventListener("input", update);
+  update();
+  return box;
+}
+stepper($("result"), "public result");
+if ($("expected")) stepper($("expected"), "expected result");
 function field(name, published, bits, value, kind, limit) {
+  const group = document.createElement("div");
   const label = document.createElement("label");
   label.textContent = name;
   const meta = document.createElement("small");
@@ -225,8 +287,10 @@ function field(name, published, bits, value, kind, limit) {
     name,
   });
   input.dataset.scope = meta.textContent;
-  label.append(meta, input);
-  return label;
+  input.id = label.htmlFor = (view === "verify" ? "claim-" : "input-") + name;
+  label.append(meta);
+  group.append(label, stepper(input, name));
+  return group;
 }
 function values(id) {
   return Object.fromEntries(
@@ -248,15 +312,17 @@ async function check() {
     const old = [...$("fields").querySelectorAll("input")];
     $("fields").replaceChildren(
       ...data.inputs.map(({ name, bits, public: published, kind, limit }) => {
-        const label = field(name, published, bits, "", kind, limit);
-        const input = label.querySelector("input");
-        const prev = old.find(
-          (i) => i.name === name && i.dataset.scope === input.dataset.scope,
-        );
+        const group = field(name, published, bits, "", kind, limit);
+        const input = group.querySelector("input");
+        const prev = old.find(i => i.name === name && i.dataset.scope === input.dataset.scope);
         if (prev) input.value = prev.value;
-        else if (!old.length && Object.hasOwn(initial[key()] || {}, name))
-          input.value = initial[key()][name];
-        return label;
+        else if (!old.length) {
+          const saved = savedInputs.get(key());
+          if (saved) input.value = saved.get(name + " " + input.dataset.scope) ?? "";
+          else if (Object.hasOwn(initial[key()] || {}, name)) input.value = initial[key()][name];
+        }
+        input.dispatchEvent(new Event("input"));
+        return group;
       }),
     );
     $("all").hidden = data.inputs.reduce((n, i) => n + i.bits, 0) > 16;
@@ -305,8 +371,9 @@ function select(next) {
     b.setAttribute("aria-pressed", b.dataset.view === view);
     $(b.dataset.view).hidden = b.dataset.view !== view;
   }
-  $("program").hidden = $("evaluate").hidden = view !== "prove";
-  $("filename").hidden = view === "prove";
+  $("chooser").hidden = $("evaluate").hidden = view !== "prove";
+  $("file-heading").hidden = view === "prove";
+  if (view === "prove") describeProgram();
   $("filename").textContent =
     view === "verify" ? "statement.zko" : "payment.zko";
   $("tools").hidden = view === "verify";
@@ -316,6 +383,14 @@ function select(next) {
   $("source").placeholder =
     view === "verify" ? "Load a proof to inspect its program." : "";
   $("run").textContent = labels[view];
+  $("run").setAttribute("aria-description", {
+    prove: "Create a Halo 2 proof on this device, then download or verify it.",
+    verify: "Check whether the proof matches this source, the public inputs and the result.",
+    invoice: "Create a ZIP 321 request. The wallet handles payment approval.",
+  }[view]);
+  $("save").setAttribute("aria-description", "Download " + basename() + ".zko as editable source code.");
+  $("wasm").setAttribute("aria-description", "Download " + basename() + ".wasm to run the calculation outside the editor.");
+  $("build").setAttribute("aria-description", "Compile and download " + basename() + ".zkoc for the zkOrchid CLI. The file includes the source.");
   summary =
     view === "verify"
       ? "Review the public statement before verifying."
@@ -339,6 +414,7 @@ $("program").onchange = () => {
 $("source").oninput = () => {
   sources[key()] = $("source").value;
   if (view === "prove") {
+    describeProgram();
     lab?.profile(null);
     lab?.drawTests();
   }
@@ -354,6 +430,8 @@ $("source").oninput = () => {
 };
 $("studio").addEventListener("input", (event) => {
   if (event.target.type === "number" || event.target.id === "recipient") {
+    if ($("fields").contains(event.target))
+      savedInputs.set(key(), new Map([...$("fields").querySelectorAll("input")].map(i => [i.name + " " + i.dataset.scope, i.value])));
     reset();
     if (view === "prove" && compiled !== $("source").value) {
       clearTimeout(timer);
@@ -375,6 +453,7 @@ function loadProof(data) {
   sources.verify = data.source;
   $("public").replaceChildren();
   $("result").value = data.result;
+  $("result").dispatchEvent(new Event("input"));
   select("verify");
   $("run").disabled = true;
   $("status").textContent = "Checking proof file…";
@@ -418,6 +497,7 @@ $("file").onchange = async () => {
   sources.verify = "";
   $("public").replaceChildren();
   $("result").value = "";
+  $("result").dispatchEvent(new Event("input"));
   select("verify");
   const id = revision;
   try {
@@ -435,12 +515,11 @@ $("upload").onchange = async () => {
   $("upload").value = "";
   if (file.size > 8192)
     return reset("Open a source file of at most 8192 bytes.");
-  const source = await file.text();
-  const name = "file-" + $("program").length;
-  sources[name] = source;
-  $("program").add(new Option(file.name, name));
-  $("program").value = name;
-  $("program").onchange();
+  try {
+    addProgram("file-" + $("program").length, file.name, await file.text());
+  } catch {
+    reset("Could not read that source file. Try another .zko file.");
+  }
 };
 function link(label, href) {
   const a = document.createElement("a");
@@ -458,7 +537,7 @@ function download(content, filename, type) {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 $("save").onclick = () =>
-  download($("source").value, key() + ".zko", "text/plain");
+  download($("source").value, basename() + ".zko", "text/plain");
 $("wasm").onclick = () => execute("wasm");
 $("format").onclick = () => execute("fmt");
 $("all").onclick = () => execute("check-all");
@@ -495,12 +574,16 @@ async function execute(action) {
     const data = await request(action, payload);
     if (id !== revision) return;
     lab?.result(action, data);
+    if (action === "run" || action === "prove") {
+      $("answer-line").textContent = "Public result " + data.result + explainResult(data.result);
+      $("answer-line").hidden = false;
+    }
     lab?.log(action, start, data.valid === false ? "Rejected" : "Completed");
     $("elapsed").textContent = (performance.now() - start).toFixed(1) + " ms";
     if (action === "wasm") {
       download(
         Uint8Array.from(atob(data.wasm), (c) => c.charCodeAt(0)),
-        key() + ".wasm",
+        basename() + ".wasm",
         "application/wasm",
       );
       $("status").textContent = "Exported · standalone Wasm evaluator";
@@ -508,6 +591,7 @@ async function execute(action) {
       sources[key()] = $("source").value = data.source.trimEnd();
       reset("Formatted");
       if (view === "prove") {
+        describeProgram();
         lab?.drawTests();
         await check();
       }
@@ -517,7 +601,7 @@ async function execute(action) {
         data.cases.toLocaleString("en-US") +
         " input combinations passed evaluation.";
     } else if (action === "build") {
-      download(JSON.stringify(data), key() + ".zkoc", "application/json");
+      download(JSON.stringify(data), basename() + ".zkoc", "application/json");
       $("status").textContent = "Compiled · " + data.format;
     } else if (action === "run") {
       $("status").textContent =
@@ -536,6 +620,7 @@ async function execute(action) {
       link("Download proof", url).download = "zkorchid-proof.json";
       const verify = document.createElement("button");
       verify.textContent = "Inspect & verify →";
+      verify.setAttribute("aria-description", "Review the public values and check this proof on your device.");
       verify.onclick = () => {
         $("file").value = "";
         loadProof(data);
@@ -629,6 +714,7 @@ Promise.all(
   }),
 )
   .then(() => {
+    Object.assign(originals, sources);
     showThreshold(sources.threshold);
     lab?.examples();
     const params = new URLSearchParams(location.search);

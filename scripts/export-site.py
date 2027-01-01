@@ -28,7 +28,7 @@ ASSETS = {
         "/llms", "/llms.txt", "/sdk", "/spec", "/security", "/packages/payments",
         "/packages/ranges", "/invoice.zko", "/threshold.zko", "/clamp.zko", "/basket.zko",
     ),
-    "text/javascript": ("/app.js", "/lab.js", "/qrcode.js", "/worker.js", "/docs.js", "/verify.js", "/runtime/zkorchid.js"),
+    "text/javascript": ("/app.js", "/lab.js", "/qrcode.js", "/worker.js", "/hints.js", "/docs.js", "/verify.js", "/runtime/zkorchid.js"),
     "text/css": ("/style.css",),
     "application/json": ("/registry", "/threshold.json", "/basket.json"),
     "application/wasm": ("/runtime/zkorchid_bg.wasm",),

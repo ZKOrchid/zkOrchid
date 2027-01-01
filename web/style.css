@@ -466,6 +466,61 @@ input {
   color: white;
   border-radius: 5px;
 }
+.number-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  grid-template-rows: 24px 24px;
+  margin: 7px 0;
+  color: #e3d8ff;
+  --step-line: #d3baff33;
+  --step-bg: #c5a5fa17;
+  --step-hover: #cebaff40;
+}
+.number-box input {
+  grid-area: 1 / 1 / -1 / -1;
+  margin: 0;
+  padding: 0 40px 0 11px;
+  appearance: textfield;
+  font: 14px/1.3 var(--mono);
+  border-radius: 9px;
+}
+.number-box input::-webkit-inner-spin-button, .number-box input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.number-box button {
+  z-index: 1;
+  grid-column: 2;
+  border-left: 1px solid var(--step-line);
+  margin-right: 1px;
+  background: var(--step-bg);
+  display: grid;
+  place-content: center;
+  padding: 0;
+}
+.number-box button:first-of-type { grid-row: 1; border-radius: 0 8px 0 0; margin-top: 1px; }
+.number-box button:last-of-type { grid-row: 2; border-top: 1px solid var(--step-line); border-radius: 0 0 8px 0; margin-bottom: 1px; }
+.number-box button::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1.7px 1.7px 0 0;
+  transform: translateY(2px) rotate(-45deg);
+}
+.number-box button:last-of-type::after { transform: translateY(-2px) rotate(135deg); }
+.number-box button:disabled { opacity: .38; cursor: default; }
+.number-box button:enabled:hover { background: var(--step-hover); }
+.number-box button:enabled:active { background: #af87df70; }
+.expected-field .number-box {
+  width: 15ch;
+  margin: 0;
+  color: #60205f;
+  --step-line: #51337132;
+  --step-bg: #a177c61a;
+  --step-hover: #a177c63d;
+}
+#studio :focus-visible { outline: 2px solid #e8caff; outline-offset: 2px; }
 .controls p {
   font-size: 14px;
   color: #ccc9d2;
@@ -478,6 +533,12 @@ input {
 }
 #run:hover {
   background: #dfdcff;
+}
+#answer-line {
+  border-top: 1px solid #dfccff30;
+  color: #f8cff0;
+  font: 13px/1.5 var(--mono);
+  padding: 12px 0;
 }
 .output {
   min-height: 60px;
@@ -629,15 +690,92 @@ footer a {
     font-size: 10px;
   }
 }
+#chooser { margin-bottom: 18px; }
+.program-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--lavender);
+}
 #program {
+  appearance: none;
+  cursor: pointer;
+  width: 100%;
   min-width: 0;
-  max-width: 75%;
-  color: #edeafc;
-  background: #3b3550;
-  border: 1px solid #aa9bcd83;
-  border-radius: 4px;
-  padding: 7px;
-  font: 13px var(--mono);
+  padding: 13px 170px 13px 40px;
+  border-radius: 10px;
+  border: 1px solid #b5a1e291;
+  color: #fbf7ff;
+  background: #413755;
+  font: 500 14px/1.4 var(--mono);
+  text-overflow: ellipsis;
+}
+.program-select svg, .tools svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.program-select :is(svg, span) { position: absolute; pointer-events: none; }
+.program-select svg:first-child { left: 13px; }
+.program-select svg:last-child { right: 11px; }
+.program-select span {
+  right: 36px;
+  border-radius: 5px;
+  font: 500 12px/1.4 "Helvetica Neue", Arial, sans-serif;
+  color: #f8e9ff;
+  background: #ddd0ff1c;
+  padding: 4px 8px;
+}
+.program-select span::before { content: "Browse "; }
+#program:hover, #program:focus-visible { border-color: var(--lavender); background: #4c4064; }
+#program-detail {
+  color: #d7d1e5;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+@supports (appearance: base-select) {
+  #program, #program::picker(select) { appearance: base-select; }
+  #program::picker-icon { display: none; }
+  #program:open ~ svg { transform: rotate(180deg); }
+  #program::picker(select) {
+    background: #302840;
+    color: #fcf8ff;
+    border: 1px solid #ac98cf;
+    border-radius: 12px;
+    width: anchor-size(width);
+    max-height: min(380px, 65dvh);
+    padding: 6px;
+    margin-block: 5px;
+    box-shadow: 0 16px 38px #18122d6e;
+    scrollbar-color: #b5a4dd #392f4b;
+  }
+  #program optgroup { color: #cabeec; font: 12px/1.4 var(--mono); }
+  #program option {
+    position: relative;
+    display: block;
+    font: 500 14px/1.4 var(--mono);
+    color: #fff;
+    overflow-wrap: anywhere;
+    padding: 10px 28px 10px 12px;
+    border-radius: 7px;
+    white-space: normal;
+  }
+  #program option::after {
+    display: block;
+    margin-top: 3px;
+    content: attr(data-detail);
+    font: 13px/1.35 "Helvetica Neue", Arial, sans-serif;
+    color: #ddd4ef;
+  }
+  #program option::checkmark { position: absolute; right: 11px; }
+  #program option:checked { color: #ffd7f3; background: #634474; }
+  #program option:hover, #program option:focus-visible { background: #51446c; }
 }
 .controls,
 .editor {
@@ -669,20 +807,39 @@ textarea {
 }
 .tools {
   padding-top: 18px;
-  gap: 20px;
+  gap: 7px;
+  flex-wrap: wrap;
+  container-type: inline-size;
 }
-.tools button {
-  color: #d9d9df;
-  font: 13px var(--mono);
-  padding: 0;
+.tools button, #all {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #dfccff4f;
+  border-radius: 8px;
+  background: #dfccff0c;
+  color: #f1ecfc;
+  font: 500 13px/1.3 "Helvetica Neue", Arial, sans-serif;
+  padding: 10px 7px;
 }
-.tools button:hover {
-  color: #e3cdfa;
+.tools svg { width: 15px; height: 15px; color: var(--lavender); }
+.tools #build { background: #d2c8ff20; border-color: #c8b7ff94; }
+.tools button:hover, .tools #build:hover, #all:hover { background: #d3baff38; border-color: var(--lavender); }
+#all { font-size: 12px; padding: 6px 8px; }
+@container (465px <= width < 535px) {
+  .tools button { font-size: 12px; gap: 4px; padding-inline: 5px; flex: 1 0 auto; }
+  .tools svg { width: 13px; }
 }
-.tools button:last-of-type {
-  margin-left: auto;
-  color: #e3cdfa;
+@container (width < 465px) {
+  .tools button { flex: 1 0 28%; padding-inline: 4px; }
+  .tools #wasm, .tools #build { flex-basis: 42%; }
 }
+@container (max-width: 295px) {
+  .tools button { font-size: 12px; gap: 3px; padding-inline: 2px; }
+  .tools svg { width: 13px; }
+}
+#evaluate { white-space: nowrap; }
 #evaluate {
   padding: 13px 22px;
   border: 1px solid #726e7c;
@@ -699,6 +856,7 @@ button:disabled {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.pair > div { min-width: 0; }
 .pair label {
   overflow-wrap: anywhere;
 }
@@ -774,15 +932,6 @@ button:disabled {
 }
 .reference ul {
   padding-left: 22px;
-}
-@media (max-width: 480px) {
-  .tools {
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .tools button {
-    font-size: 12px;
-  }
 }
 /* Anchor the blooms to the text they accompany, even when the editor expands. */
 .feature-set,
@@ -1322,10 +1471,6 @@ footer {
     grid-column: 1 / -1;
     margin-bottom: 10px;
   }
-  .tools {
-    gap: 14px;
-    flex-wrap: wrap;
-  }
   .reference {
     padding-top: 40px;
     font-size: 16px;
@@ -1586,13 +1731,6 @@ footer {
 #lab #lines, #lab #source {
   height: 20.16em;
 }
-#lab .tools {
-  gap: 15px;
-  flex-wrap: wrap;
-}
-#lab .tools button {
-  padding-block: 6px;
-}
 #lab .runbar {
   gap: 10px;
 }
@@ -1770,15 +1908,15 @@ footer {
   margin-left: auto;
   color: var(--orchid);
 }
-.case-add label {
+.expected-field {
   display: flex;
   align-items: center;
-  color: var(--ink);
-  font: 14px "Helvetica Neue", sans-serif;
   gap: 10px;
+  flex-wrap: wrap;
 }
+.expected-field label { color: var(--ink); font: 14px "Helvetica Neue", sans-serif; }
 .case-add input {
-  width: 12ch;
+  width: 100%;
   color: var(--ink);
   background: #ffffff69;
   border-color: #5133714a;
@@ -1921,4 +2059,33 @@ footer {
   content: "Run a program, check a proof or create a request to record its timing here.";
   font-size: 12px;
   color: var(--subtle);
+}
+
+@media (max-width: 480px) {
+  #program { padding: 13px 102px 13px 10px; font-size: 13px; }
+  .program-select svg:first-child, .program-select span::before { display: none; }
+  .program-select svg:last-child { right: 6px; }
+  .program-select span { right: 26px; font-size: 11px; padding-inline: 5px; }
+  .number-box input { font-size: 16px; }
+  #lab .runbar button, .runbar #evaluate { padding-inline: 11px; font-size: 13px; }
+}
+@media (max-width: 370px) {
+  .runbar { flex-wrap: wrap; }
+  .runbar button { width: 100%; }
+  .pair { grid-template-columns: 1fr; }
+}
+#hint {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(280px, calc(100% - 24px));
+  padding: 10px 13px;
+  border: 1px solid #b39eca;
+  border-radius: 9px;
+  color: #fff8ff;
+  background: #391e42;
+  box-shadow: 0 7px 24px #1a112739;
+  font: 13px/1.45 "Helvetica Neue", Arial, sans-serif;
+  overflow-wrap: anywhere;
 }

@@ -39,7 +39,7 @@ fn release_page(template: &str) -> String {
                 && meta.is_file()
             {
                 cards.push_str(&format!(
-                    r#"<a download href="/downloads/{file}"><small>{kind}</small><strong>{label}</strong><span>{:.0} KiB <b aria-hidden="true">↓</b></span></a>"#,
+                    r#"<a download href="/downloads/{file}" aria-description="Download {file} from the GitHub release."><small>{kind}</small><strong>{label}</strong><span>{:.0} KiB <b aria-hidden="true">↓</b></span></a>"#,
                     meta.len() as f32 / 1024.0
                 ));
             }
@@ -133,6 +133,7 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                 ),
                 "/invoice.zko" => ("text/plain", include_bytes!("../examples/invoice.zko")),
                 "/qrcode.js" => ("text/javascript", include_bytes!("../web/qrcode.js")),
+                "/hints.js" => ("text/javascript", include_bytes!("../web/hints.js")),
                 "/lab.js" => ("text/javascript", include_bytes!("../web/lab.js")),
                 "/threshold.json" => (
                     "application/json",
@@ -265,11 +266,17 @@ mod tests {
             let full = path.starts_with("/playground");
             assert!(!html.contains("{{"));
             assert!(html.contains("github.com/ZKOrchid/zkOrchid/blob/main/README.md#install"));
+            assert!(html.contains(r#"src="/hints.js""#));
+            if path != "/downloads" {
+                assert_eq!(html.matches("data-detail=").count(), 5);
+                assert!(html.contains("Open file"));
+                assert!(html.contains("Build .zkoc"));
+            }
             assert_eq!(html.contains(r#"id="lab""#), full);
             assert_eq!(html.contains(r#"src="/lab.js""#), full);
             assert_eq!(html.contains(r#"id="invoice-qr""#), full);
         }
-        for path in ["/lab.js", "/qrcode.js"] {
+        for path in ["/lab.js", "/qrcode.js", "/hints.js"] {
             assert_eq!(get(path, host).unwrap().0, "text/javascript");
         }
         for path in ["/threshold.json", "/basket.json"] {

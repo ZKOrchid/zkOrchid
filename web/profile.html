@@ -4,23 +4,23 @@
     <div id="profile-stats"></div>
     <div id="cost-chart"></div>
     <p id="insight"></p>
-    <button class="lab-link" id="trace-open">Trace dependencies ↓</button>
+    <button class="lab-link" id="trace-open" aria-description="See which inputs and operations contribute to the result.">Trace dependencies ↓</button>
   </div>
   <div id="proof-profile" hidden>
     <div class="caption">Proof details</div>
     <div id="proof-stats"></div>
     <label for="trusted-file">Compare expected source</label>
-    <input type="file" id="trusted-file" accept=".zko" />
+    <input type="file" id="trusted-file" aria-description="Select a trusted .zko file. A mismatch blocks verification." accept=".zko" />
     <p id="source-match" role="status"></p>
-    <button class="lab-link" id="clear-trusted" hidden>Remove expected file</button>
-    <button class="lab-link" id="restore-proof">Restore original statement</button>
+    <button class="lab-link" id="clear-trusted" aria-description="Stop comparing the editor with your expected source." hidden>Remove expected file</button>
+    <button class="lab-link" id="restore-proof" aria-description="Restore the original source, public inputs and result from this proof.">Restore original statement</button>
   </div>
   <div id="invoice-profile" hidden>
     <div class="caption">Request details</div>
     <div id="invoice-stats"></div>
     <p id="address-check"></p>
     <canvas id="invoice-qr" hidden role="img" aria-label="Scan this ZIP 321 payment request with a testnet wallet"></canvas>
-    <button class="lab-link" id="save-qr" hidden>Save QR image ↓</button>
-    <button class="lab-link" id="copy-uri" hidden>Copy ZIP 321 URI</button>
+    <button class="lab-link" id="save-qr" aria-description="Download the QR code as a PNG for a Zcash testnet wallet." hidden>Save QR image ↓</button>
+    <button class="lab-link" id="copy-uri" aria-description="Copy the payment request with its amount and testnet address." hidden>Copy ZIP 321 URI</button>
   </div>
 </aside>

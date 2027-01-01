@@ -25,6 +25,7 @@
     <link rel="icon" href="/orchid.png" type="image/png" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="describedby" type="text/plain" href="/llms.txt" />
+    <script defer src="/hints.js"></script>
     {{script}}
   </head>
   <body>
@@ -33,8 +34,8 @@
         <a class="brand" href="/">
           <img src="/orchid.png" width="39" height="39" alt="" />zkOrchid</a
         >
-        <nav><a href="/playground">Playground</a><a href="/tools">Tools</a><a href="/packages">Packages</a><a href="/docs">Docs</a><a href="https://github.com/ZKOrchid/zkOrchid">GitHub ↗</a></nav>
-        <a href="/downloads" class="docs">Downloads <span>↘</span></a>
+        <nav><a href="/playground" aria-description="Write, test and prove a program in your browser.">Playground</a><a href="/tools" aria-description="Explore the circuit inspector, browser prover and testnet wallet SDK.">Tools</a><a href="/packages" aria-description="Browse reusable zkOrchid modules and read their source.">Packages</a><a href="/docs" aria-description="Learn the syntax, follow a proof walkthrough or look up a command.">Docs</a><a href="https://github.com/ZKOrchid/zkOrchid" aria-description="View the source code and contribute on GitHub.">GitHub ↗</a></nav>
+        <a href="/downloads" aria-description="Get the CLI, VS Code extension, developer SDKs or complete source." class="docs">Downloads <span>↘</span></a>
       </div>
     </header>
     <main>
@@ -42,12 +43,12 @@
     </main>
     <footer class="wrap">
       <a class="foot-brand" href="/"><img src="/orchid.png" width="26" height="26" alt="" />zkOrchid</a>
-      <a href="https://github.com/ZKOrchid/zkOrchid">Source ↗</a>
-      <a href="https://github.com/ZKOrchid/zkOrchid/blob/main/README.md#install">README ↗</a>
-      <a href="/downloads">Downloads</a>
-      <a href="/verification">Verification</a>
-      <a href="/tools#wallet">Wallet SDK</a>
-      <a href="/llms">For agents</a>
+      <a href="https://github.com/ZKOrchid/zkOrchid" aria-description="View the source code and contribute on GitHub.">Source ↗</a>
+      <a href="https://github.com/ZKOrchid/zkOrchid/blob/main/README.md#install" aria-description="Find release files and installation instructions on GitHub.">README ↗</a>
+      <a href="/downloads" aria-description="Get the CLI, VS Code extension, developer SDKs or complete source.">Downloads</a>
+      <a href="/verification" aria-description="Compare a download with its published SHA-256 checksum.">Verification</a>
+      <a href="/tools#wallet" aria-description="Learn how to prepare a shielded testnet payment for wallet review.">Wallet SDK</a>
+      <a href="/llms" aria-description="Read the text guide for coding agents.">For agents</a>
       <a href="#">Back to top ↑</a>
     </footer>
   </body>

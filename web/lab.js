@@ -16,10 +16,7 @@ function createLab() {
     let n = 1;
     while (Object.hasOwn(sources, "untitled-" + n)) n++;
     const name = "untitled-" + n;
-    sources[name] = "";
-    $("program").add(new Option(name + ".zko", name));
-    $("program").value = name;
-    $("program").onchange();
+    addProgram(name, name + ".zko", "");
     $("source").focus();
   };
   $("trace-open").onclick = () => {
@@ -196,6 +193,7 @@ function createLab() {
     sources.verify = "";
     $("public").replaceChildren();
     $("result").value = "";
+    $("result").dispatchEvent(new Event("input"));
     if (view === "verify") select("verify");
     else reset();
   };
@@ -337,7 +335,7 @@ function createLab() {
     suites.set(key(), []);
     drawTests();
   };
-  $("save-cases").onclick = () => download(JSON.stringify(suites.get(key()), null, 2), key() + ".json", "application/json");
+  $("save-cases").onclick = () => download(JSON.stringify(suites.get(key()), null, 2), basename() + ".json", "application/json");
   $("import-cases").onclick = () => $("cases-file").click();
   $("cases-file").onchange = async () => {
     const file = $("cases-file").files[0];
@@ -369,6 +367,7 @@ function createLab() {
       suite.push(test);
       suites.set(key(), suite);
       $("expected").value = "";
+      $("expected").dispatchEvent(new Event("input"));
       drawTests();
     } catch (e) {
       $("test-status").textContent = e.message;
