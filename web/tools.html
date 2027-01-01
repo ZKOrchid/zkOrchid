@@ -28,6 +28,10 @@
     installation for sensitive work. Anyone controlling a website can change the
     code it serves.
   </p>
+  <a class="diagram" href="/diagrams/02-proof-flow.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
+    <img src="/diagrams/02-proof-flow.svg" width="1080" height="604" loading="lazy"
+      alt="The WebAssembly prover generated 1,920 proof bytes for threshold.zko. The native CLI checked the JSON against the expected source." />
+  </a>
   <p>
     A valid proof establishes that some permitted inputs satisfy the stated
     computation and result. It does not prove the inputs came from a wallet, an
@@ -38,12 +42,12 @@
   <p>
     Run all 65,536 pairs of 8-bit inputs in the
     <a href="/playground?program=clamp">spending cap example</a>. The
-    interpreter reports a counterexample when a constraint fails. You can inspect
-    the failing input pair and run it again in the playground.
+    interpreter stops if a constraint fails. <a href="/docs#tests">See how the
+    cap behaves across the full input range</a>.
   </p>
   <h2 id="wallet">Testnet wallet SDK</h2>
   <p>
-    The <a href="/playground?program=invoice">invoice tool</a> checks a
+    The <a href="/playground?view=invoice">invoice tool</a> checks a
     shielded-only testnet address and creates a ZIP 321 payment request.
     To build a transaction in a Rust wallet, call
     <code>zkorchid_wallet::prepare_testnet</code> with a synchronized testnet
@@ -51,6 +55,10 @@
     The adapter selects shielded notes, accounts for ZIP 317 fees and returns
     a partially created Zcash transaction (PCZT).
   </p>
+  <a class="diagram" href="/diagrams/05-invoice.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
+    <img src="/diagrams/05-invoice.svg" width="1080" height="604" loading="lazy"
+      alt="A 0.25 ZEC testnet invoice produces a ZIP 321 request that a wallet user can review before approving payment." />
+  </a>
   <p>
     The offline integration test scanned a Sapling note
     in an in-memory wallet, prepared an unsigned 0.25 ZEC payment and checked

@@ -169,6 +169,10 @@ reveal meets_minimum(total, rule.minimum);</pre
 {"amounts[0]":250000,"amounts[1]":500000,"amounts[2]":250000,
  "rule.minimum":1000000,"rule.state":1}</pre
     >
+    <a class="diagram" href="/diagrams/04-basket.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
+      <img src="/diagrams/04-basket.svg" width="1080" height="604" loading="lazy"
+        alt="Two baskets totaling 0.010 and 0.012 ZEC each satisfy the same public minimum of 0.010 ZEC. The proof omits the private amounts." />
+    </a>
     <p>
       Only <code>let mut</code> bindings can be reassigned. Loop ranges are
       ascending and end-exclusive with literal bounds between 0 and 16. At most
@@ -200,10 +204,14 @@ reveal meets_minimum(total, rule.minimum);</pre
     <p>
       <code>check-all</code> evaluates every combination when the declared
       inputs total at most 16 bits. It stops at the first failed assertion or
-      evaluation error. Try <a href="/clamp.zko">clamp.zko</a> in the
-      playground and choose Check all inputs. An output of 0 is allowed unless
+      evaluation error. Open <a href="/playground?program=clamp">clamp.zko</a>
+      and choose <strong>Check all inputs</strong>. An output of 0 is allowed unless
       an assertion forbids it.
     </p>
+    <a class="diagram" href="/diagrams/06-coverage.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
+      <img src="/diagrams/06-coverage.svg" width="1080" height="604" loading="lazy"
+        alt="All 65,536 input pairs returned the smaller of the amount and limit. The cap reduced 32,640 amounts and left 32,896 unchanged." />
+    </a>
     <p>
       <code>verify</code> checks a proof against the public statement. Pass an
       expected source file as the second argument to pin the program. New proofs use version 4.

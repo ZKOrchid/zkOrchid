@@ -147,6 +147,30 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                 "/threshold.zko" => ("text/plain", include_bytes!("../examples/threshold.zko")),
                 "/clamp.zko" => ("text/plain", include_bytes!("../examples/clamp.zko")),
                 "/basket.zko" => ("text/plain", include_bytes!("../examples/basket.zko")),
+                "/diagrams/01-disclosure.svg" => (
+                    "image/svg+xml",
+                    include_bytes!("../docs/diagrams/01-disclosure.svg"),
+                ),
+                "/diagrams/02-proof-flow.svg" => (
+                    "image/svg+xml",
+                    include_bytes!("../docs/diagrams/02-proof-flow.svg"),
+                ),
+                "/diagrams/03-tamper-check.svg" => (
+                    "image/svg+xml",
+                    include_bytes!("../docs/diagrams/03-tamper-check.svg"),
+                ),
+                "/diagrams/04-basket.svg" => (
+                    "image/svg+xml",
+                    include_bytes!("../docs/diagrams/04-basket.svg"),
+                ),
+                "/diagrams/05-invoice.svg" => (
+                    "image/svg+xml",
+                    include_bytes!("../docs/diagrams/05-invoice.svg"),
+                ),
+                "/diagrams/06-coverage.svg" => (
+                    "image/svg+xml",
+                    include_bytes!("../docs/diagrams/06-coverage.svg"),
+                ),
                 "/zkorchid-share.jpg" => {
                     ("image/jpeg", include_bytes!("../web/zkorchid-share.jpg"))
                 }
@@ -255,6 +279,26 @@ mod tests {
             let (mime, bytes) = get(&path, host).unwrap();
             assert_eq!(mime, "image/webp");
             assert_eq!(&bytes[8..12], b"WEBP");
+        }
+    }
+
+    #[test]
+    fn pages_embed_their_diagrams() {
+        let host = "http://127.0.0.1:7341";
+        for (page, name) in [
+            ("/", "01-disclosure"),
+            ("/tools", "02-proof-flow"),
+            ("/verification", "03-tamper-check"),
+            ("/docs", "04-basket"),
+            ("/tools", "05-invoice"),
+            ("/docs", "06-coverage"),
+        ] {
+            let path = format!("/diagrams/{name}.svg");
+            let html = String::from_utf8(get(page, host).unwrap().1).unwrap();
+            assert!(html.contains(&format!(r#"<img src="{path}""#)));
+            let (mime, image) = get(&path, host).unwrap();
+            assert_eq!(mime, "image/svg+xml");
+            assert!(image.starts_with(b"<svg "));
         }
     }
 

@@ -33,6 +33,9 @@ ASSETS = {
     "application/json": ("/registry", "/threshold.json", "/basket.json"),
     "application/wasm": ("/runtime/zkorchid_bg.wasm",),
     "application/octet-stream": (MANIFEST,),
+    "image/svg+xml": tuple(f"/diagrams/{name}.svg" for name in (
+        "01-disclosure", "02-proof-flow", "03-tamper-check", "04-basket", "05-invoice", "06-coverage",
+    )),
     "image/jpeg": ("/zkorchid-share.jpg",),
     "image/png": ("/orchid.png",),
     "image/webp": tuple(f"/flowers/{name}.webp" for name in ("silk", "blush", "nocturne", "porcelain", "canopy", "unfurl", "sprig")),

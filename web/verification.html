@@ -35,7 +35,7 @@
   <h2 id="proofs">Verify an application proof</h2>
   <p>
     Use a trusted copy of the original program. In the
-    <a href="/playground">playground</a> choose Verify and load the proof JSON,
+    <a href="/playground?view=verify">Verify tab</a>, load the proof JSON,
     or run the CLI with the expected source file.
   </p>
   <pre>zkorchid verify proof.json main.zko</pre>
@@ -46,6 +46,10 @@
     result must be 1. A correct proof of 0 is a valid proof of a different
     outcome.
   </p>
+  <a class="diagram" href="/diagrams/03-tamper-check.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
+    <img src="/diagrams/03-tamper-check.svg" width="1080" height="604" loading="lazy"
+      alt="For a total of 391, a yes at 391 verifies. Editing that answer to no fails. A new proof of no at 392 verifies." />
+  </a>
   <h2 id="coverage">What was tested</h2>
   <ul>
     <li><strong>macOS and Linux.</strong> The Apple Silicon installer and CLI ran locally. The x64 Linux binary ran in a container. Both verified a browser proof.</li>

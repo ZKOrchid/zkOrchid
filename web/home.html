@@ -62,35 +62,39 @@
   <div class="explanation">
     <div class="eyebrow"><i></i> Inside a proof</div>
     <h2 id="lesson-title">What stays <em>private.</em></h2>
-    <p>Does a purchase meet a minimum? In <code>threshold.zko</code>, the buyer keeps the price and quantity private. The verifier receives the program, the minimum, a one-bit answer and a proof.</p>
+    <p>A shop needs to know whether a basket qualifies for a discount. In <code>threshold.zko</code>, the buyer can prove that the total meets the minimum without sharing the price or quantity.</p>
     <p>A proof shows that suitable inputs exist. It doesn’t establish who supplied them, and small values can sometimes be inferred.</p>
     <a class="text-link" href="/docs#start">Read the walkthrough <span>↗</span></a>
   </div>
-  <figure class="threshold" hidden>
-    <figcaption><code>threshold.zko</code><small>Local evaluation</small></figcaption>
-    <div class="calculation">
-      <div><small>Price</small><strong id="unit-price"></strong></div>
-      <em aria-hidden="true">×</em>
-      <div><small>Quantity</small><strong id="quantity"></strong></div>
-      <em aria-hidden="true">≥</em>
-      <div><small>Minimum</small><strong id="limit-value"></strong></div>
-    </div>
-    <label for="limit-control">Adjust the public minimum</label>
-    <input type="range" id="limit-control" aria-description="Change the public minimum and see the calculation update." />
-    <div class="answer">Public result <output for="limit-control" id="answer"></output></div>
-  </figure>
+  <a class="diagram" href="/diagrams/01-disclosure.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
+    <img src="/diagrams/01-disclosure.svg" width="1080" height="604" loading="lazy"
+      alt="With private inputs 17 and 23, product.zko reveals 391. threshold.zko reveals only that the public minimum of 350 is met." />
+  </a>
 </section>
 
 <section id="guide" class="wrap guide" aria-labelledby="guide-title">
   <div>
     <div class="eyebrow"><i></i> Quickstart</div>
     <h2 id="guide-title">Try it <em>yourself.</em></h2>
+    <figure class="threshold" hidden>
+      <figcaption><code>threshold.zko</code><small>Local evaluation</small></figcaption>
+      <div class="calculation">
+        <div><small>Price</small><strong id="unit-price"></strong></div>
+        <em aria-hidden="true">×</em>
+        <div><small>Quantity</small><strong id="quantity"></strong></div>
+        <em aria-hidden="true">≥</em>
+        <div><small>Minimum</small><strong id="limit-value"></strong></div>
+      </div>
+      <label for="limit-control">Adjust the public minimum</label>
+      <input type="range" id="limit-control" aria-description="Change the public minimum and see the calculation update." />
+      <div class="answer">Public result <output for="limit-control" id="answer"></output></div>
+    </figure>
   </div>
   <div class="steps">
     <details open>
       <summary>Run your first program</summary>
-      <p>Choose <a href="#studio" data-go="prove">Prove</a> and press Run. In <code>threshold.zko</code>, raise the minimum from 391 to 392. The result changes from 1 to 0. You can generate a proof for either result.</p>
-      <p>Choose another file or write your own. The compiler checks your code as you type. Save source exports a <code>.zko</code> file. Build exports the circuit for the CLI.</p>
+      <p>Choose <a href="#studio" data-go="prove">Prove</a> and press <strong>Run code</strong>. In <code>threshold.zko</code>, raise the minimum from 391 to 392. The result changes from 1 to 0. You can generate a proof for either result.</p>
+      <p>Choose another file or write your own. The compiler checks your code as you type. <strong>Save .zko</strong> downloads editable source. <strong>Build .zkoc</strong> downloads the compiled program for the CLI.</p>
     </details>
     <details>
       <summary>Verify a proof independently</summary>

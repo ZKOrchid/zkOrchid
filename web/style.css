@@ -1025,6 +1025,32 @@ main:not(:has(.hero))::before {
 .lesson {
   padding-block: 38px;
 }
+.diagram {
+  display: block;
+  min-width: 0;
+  border-radius: clamp(12px, 1.5vw, 22px);
+  box-shadow: 0 0 0 1px #77559a27, 0 20px 50px -30px #49316c70;
+  cursor: zoom-in;
+}
+.diagram:is(:hover, :focus-visible) {
+  outline: 2px solid #8d206888;
+  outline-offset: 4px;
+}
+.diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+.reference .diagram {
+  margin-block: 30px;
+}
+@media (min-width: 851px) {
+  .lesson { grid-template-columns: 37fr 56fr; gap: 7%; }
+  .guide .threshold { padding: clamp(18px, 2.1vw, 32px); }
+  .guide .calculation { padding: 26px 0; }
+  .guide .calculation strong { font-size: clamp(38px, 3.6vw, 56px); }
+}
 .explanation p,
 .steps p {
   font-size: clamp(16px, 1.32vw, 19px);
@@ -1193,7 +1219,7 @@ main:not(:has(.hero))::before {
   }
   .guide {
     padding-top: 84px;
-    gap: 0;
+    gap: 16px;
   }
   .features h2,
   .explanation h2,
