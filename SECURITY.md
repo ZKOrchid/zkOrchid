@@ -17,6 +17,8 @@ The compiler flags some arithmetic disclosures and inputs unused by the result o
 
 ## Reproducible checks
 
+The [technical review guide](https://github.com/ZKOrchid/zkOrchid/blob/main/docs/review.md) separates application proof checks, wallet receipt checks and public transaction checks. The mainnet lookup is opt-in. The service sees the caller's IP address and the public block and transaction requested. The report signature authenticates the project's statements only to readers who already trust its signing key.
+
 Run cargo test --release --locked and cargo clippy --all-targets --locked -- -D warnings. Run the CLI, JS and Python smoke checks in README.md. Run cargo audit on Cargo.lock and separately on sdk/wallet/Cargo.lock. The 0.3.0 local RustSec check found no advisories for the CLI lockfile. The wallet lockfile has two findings.
 
 - [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html) affects libsqlite3-sys 0.35.0, pulled in only by the wallet test harness through zcash_client_sqlite 0.24. The test uses fresh in-memory databases and never opens external database or WAL files. Do not use that test dependency to load wallet files. Recheck when a compatible stable backend supports a patched SQLite.

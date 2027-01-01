@@ -7,6 +7,7 @@
   <a href="#install"><strong>Downloads</strong></a> &nbsp; · &nbsp;
   <a href="#your-first-proof"><strong>First proof</strong></a> &nbsp; · &nbsp;
   <a href="SPEC.md"><strong>Language spec</strong></a> &nbsp; · &nbsp;
+  <a href="docs/review.md"><strong>Technical review</strong></a> &nbsp; · &nbsp;
   <a href="sdk/README.md"><strong>SDKs</strong></a> &nbsp; · &nbsp;
   <a href="#contributing"><strong>Contribute</strong></a>
 </p>
@@ -14,6 +15,18 @@
 **zkOrchid is a domain-specific language for private computation and shielded Zcash payment requests.** Write a rule in a `.zko` file, mark which inputs stay private and choose exactly what the program reveals. Generate a Halo 2 proof in your browser or from the CLI. Someone else can check the result with a copy of the program.
 
 The source tree targets **0.4.0-dev**. The published binaries and SDKs below are **0.3.1**. Build from source for the new language operators, policy checks and signed receipts.
+
+## Check a Zcash mainnet payment
+
+We used [this invoice](examples/mainnet.zko) to request **0.005 ZEC** between two shielded addresses in the same wallet. A separate wallet signed and submitted the [transaction](https://zecblock.com/tx/70f708ddd5a909f4e85fbf9a2bfc10d37e24bd70bab3c5a4b8d0e92a72619ebf). Zcash included it in [block 3,738,104](https://zecblock.com/block/3738104). The receiving wallet checked the amount and address privately.
+
+From a source checkout, run the read-only check with Rust, curl and OpenSSH. It contacts the Zcash Foundation’s public lightwalletd service. It needs no wallet or keys.
+
+```sh
+cargo test --locked --manifest-path sdk/wallet/Cargo.toml --test mainnet -- --include-ignored --nocapture
+```
+
+The check verifies the project signature, compiles the invoice, compares the transaction with the block returned by the service, recomputes the transaction ID and fee, and verifies the Ironwood bundle proof. It cannot recover the shielded amount. [Read the signed report](https://zkorchid.com/mainnet) or [review the checks and trust assumptions](docs/review.md).
 
 ## Prove a minimum without sharing the total
 

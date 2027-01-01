@@ -105,7 +105,7 @@ bundle("sdk", sdk)
 # Only distributable sources belong in the archive, even in a working checkout.
 source = [
     *rust, *runtime, "LICENSE", "editors/vscode/LICENSE", ".github/workflows/*.yml", ".gitattributes", ".gitignore", "README.md", "INSTALL.md", "SPEC.md",
-    "SECURITY.md", "DEVELOPMENT.md", "LLMS.md", "docs/escrow.md", "docs/banner.png", "docs/threshold.svg",
+    "SECURITY.md", "DEVELOPMENT.md", "LLMS.md", "docs/escrow.md", "docs/review.md", "docs/banner.png", "docs/threshold.svg",
     "docs/diagrams/README.md", "docs/diagrams/*.svg", "src/*.rs",
     "tests/*.rs", "web/*.html", "web/*.css", "web/flowers/*.webp", "web/orchid.png", "web/zkorchid-share.jpg",
     "web/*.js", "scripts/*.sh", "scripts/*.ps1", "scripts/*.py", "scripts/*.mjs",
