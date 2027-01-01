@@ -17,11 +17,11 @@
 
 Suppose an application asks whether a purchase meets a minimum. The buyer knows the price and quantity. The application only needs a yes or no.
 
-<a href="https://zkorchid.com/playground?program=threshold"><img src="docs/threshold.svg" width="100%" alt="Private price 17 times private count 23 meets the public minimum 391. The verifier sees result 1, the minimum, the program and the proof."></a>
+<a href="https://zkorchid.com/playground?program=threshold"><img src="docs/diagrams/01-disclosure.svg" width="100%" alt="With private inputs 17 and 23, product.zko reveals 391. threshold.zko reveals only that the public minimum of 350 is met."></a>
 
 **[Try the threshold program](https://zkorchid.com/playground?program=threshold)**
 
-1. Choose **Run code**. With the minimum at `391`, the program reveals `1`.
+1. Choose **Run code**. The playground starts with the minimum at `391`, exactly the total of 17 × 23. The program reveals `1`.
 2. Increase the minimum to `392` and run again. The answer becomes `0`.
 3. Choose **Generate proof**, then **Inspect &amp; verify**. Review the public values and select **Verify proof**.
 4. Change only the public result to `1` and verify again. The original proof fails that check.
@@ -38,7 +38,7 @@ A valid proof of `0` means the rule evaluated to false. An application that requ
 | [`clamp.zko`](https://zkorchid.com/playground?program=clamp) | The smaller of a private amount and a public limit | Bounds and exhaustive testing |
 | [`limits.zko`](https://zkorchid.com/playground?program=limits) | Whether a private age falls inside an inclusive range | Boolean expressions and comparisons |
 
-Use **New file** to write your own rule. The editor derives the input fields from your declarations. Run tests against expected answers, inspect the circuit or download the program for use with the CLI. [Read the playground guide →](https://zkorchid.com/docs#playground)
+Use **New file** to write your own rule. The editor derives the input fields from your declarations. Run tests against expected answers, inspect the circuit or download the program for use with the CLI. [Read the playground guide](https://zkorchid.com/docs#playground) or [browse all six diagrams](docs/diagrams).
 
 ## Install
 
