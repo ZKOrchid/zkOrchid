@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 244" role="img" aria-labelledby="title desc">
+  <title id="title">What a zkOrchid threshold proof reveals</title>
+  <desc id="desc">Price 17 and count 23 stay on the prover's device. The verifier receives the program, public minimum 391, result 1 and proof.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1">
+      <stop stop-color="#efedfb"/><stop offset=".55" stop-color="#ded7f6"/><stop offset="1" stop-color="#eccfe8"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="1" y2="1">
+      <stop stop-color="#241f34"/><stop offset="1" stop-color="#3d3056"/>
+    </linearGradient>
+  </defs>
+  <rect width="880" height="244" rx="19" fill="url(#paper)"/>
+  <rect width="422" height="244" rx="19" fill="url(#ink)"/>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14" letter-spacing="1.6">
+    <circle cx="36" cy="36" r="4" fill="#ffa5d7"/>
+    <text x="50" y="41" fill="#edcaf2">PRIVATE INPUTS</text>
+    <circle cx="481" cy="36" r="4" fill="#8d2068"/>
+    <text x="495" y="41" fill="#862565">PUBLIC STATEMENT</text>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="33">
+    <text x="31" y="91" fill="#fcf8ff">On your device</text>
+    <text x="475" y="91" fill="#261e36">At the verifier</text>
+  </g>
+  <g fill="none" stroke-width="1">
+    <path d="M32 110h341" stroke="#6c6084"/>
+    <path d="M476 110h370" stroke="#bcb0d5"/>
+  </g>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="20">
+    <text x="32" y="148" fill="#e5def7">price <tspan fill="#ffa5d7">= 17</tspan></text>
+    <text x="32" y="179" fill="#e5def7">count <tspan fill="#ffa5d7">= 23</tspan></text>
+    <text x="476" y="148" fill="#261e36">minimum <tspan x="572" fill="#8d2068">= 391</tspan></text>
+    <text x="476" y="179" fill="#261e36">result <tspan x="572" fill="#8d2068">= 1</tspan></text>
+  </g>
+  <g font-family="Helvetica Neue, Arial, sans-serif" font-size="16">
+    <text x="32" y="217" fill="#d7ccec">17 × 23 meets the minimum of 391.</text>
+    <text x="476" y="217" fill="#59466b">Check the proof against the expected program.</text>
+  </g>
+  <circle cx="422" cy="122" r="24" fill="#962167" stroke="#f2e8fe" stroke-width="2"/>
+  <path d="M413 122h18m-8-8 8 8-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
