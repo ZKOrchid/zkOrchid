@@ -12,7 +12,7 @@
     <output for="archive" id="digest" role="status">Choose a zkOrchid release file.</output>
     <noscript>Use the terminal commands below with JavaScript disabled.</noscript>
   </div>
-  <div class="checkstrip">{{checksums}} <a href="#proofs">Verify a proof ↓</a></div>
+  <div class="checkstrip">{{checksums}} <a href="#proofs">Verify a proof ↓</a> <a href="/mainnet">Check the mainnet payment ↗</a></div>
   <p>
     A match means these bytes agree with the published checksum. The builds
     and checksum list are unsigned. Anyone who controls the site could replace
@@ -40,12 +40,19 @@
   </p>
   <pre>zkorchid verify proof.json main.zko</pre>
   <p>
-    Require a successful exit and <code>{"valid":true}</code>. Check the
+    Require a successful exit and a true <code>valid</code> field. Check the
     expected public inputs and result in the proof file separately. For the
     <a href="/docs#start">first proof</a>, the minimum must be 391 and the
     result must be 1. A correct proof of 0 is a valid proof of a different
     outcome.
   </p>
+  <p>
+    With the 0.4 build, save your expected statement as <code>policy.json</code>.
+    Require a successful exit and <code>{"accepted":true}</code>. You can
+    also use the trusted source and expected statement controls in the playground.
+  </p>
+  <pre>{"public":{"minimum":391},"result":1}</pre>
+  <pre>zkorchid verify-policy proof.json main.zko policy.json</pre>
   <a class="diagram" href="/diagrams/03-tamper-check.svg" target="_blank" rel="noopener" aria-description="Open the full-size diagram in a new tab.">
     <img src="/diagrams/03-tamper-check.svg" width="1080" height="604" loading="lazy"
       alt="For a total of 391, a yes at 391 verifies. Editing that answer to no fails. A new proof of no at 392 verifies." />

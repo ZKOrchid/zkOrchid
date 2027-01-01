@@ -26,6 +26,14 @@ class Client:
         return (bundle["source"] == expected_source.strip()
                 and self._call("verify", bundle)["valid"])
 
+    def verify_policy(self, bundle, expected_source, policy):
+        return self._call("verify-policy", {
+            "bundle": bundle, "source": expected_source, "policy": policy
+        })["accepted"] is True
+
+    def invoice_mainnet(self, source, recipient):
+        return self._call("invoice-mainnet", {"source": source, "recipient": recipient})["uri"]
+
     def invoice(self, source, recipient):
         return self._call("invoice", {"source": source, "recipient": recipient})["uri"]
 

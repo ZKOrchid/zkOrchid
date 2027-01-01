@@ -7,7 +7,7 @@ use halo2_proofs::{
     transcript::{Blake2bRead, Blake2bWrite, Challenge255, Transcript},
 };
 use rand_core::OsRng;
-use std::sync::OnceLock;
+use std::{cell::RefCell, rc::Rc, sync::OnceLock};
 
 pub const PROOF_VERSION: u64 = 4;
 const SOURCE_DOMAIN: &[u8] = b"ZKOrchid-v4";
@@ -18,11 +18,60 @@ struct CircuitProgram<'a> {
     witness: Value<&'a [u64]>,
 }
 
+// Keep one public circuit per worker. Never retain witnesses, proof bytes or verification results.
+struct Prepared {
+    program: Program,
+    vk: Rc<VerifyingKey<EqAffine>>,
+    pk: Option<Rc<ProvingKey<EqAffine>>>,
+}
+
+thread_local! {
+    static PREPARED: RefCell<Option<Prepared>> = const { RefCell::new(None) };
+}
+
 impl Program {
+    fn prepared<T>(
+        &self,
+        use_keys: impl FnOnce(&mut Prepared) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        PREPARED.with_borrow_mut(|slot| {
+            if slot.as_ref().is_none_or(|p| p.program != *self) {
+                let blank = CircuitProgram {
+                    program: self,
+                    witness: Value::unknown(),
+                };
+                let vk = keygen_vk(self.params(), &blank)?;
+                *slot = Some(Prepared {
+                    program: self.clone(),
+                    vk: Rc::new(vk),
+                    pk: None,
+                });
+            }
+            use_keys(slot.as_mut().expect("prepared circuit"))
+        })
+    }
+
     fn params(&self) -> &'static Params<EqAffine> {
-        static PARAMS: [OnceLock<Params<EqAffine>>; 5] = [const { OnceLock::new() }; 5];
+        static PARAMS: [OnceLock<Params<EqAffine>>; 6] = [const { OnceLock::new() }; 6];
+        macro_rules! params {
+            ($k:literal) => {
+                include_bytes!(concat!(env!("OUT_DIR"), "/params-", $k, ".bin")) as &[u8]
+            };
+        }
+        const DATA: [&[u8]; 6] = [
+            params!(6),
+            params!(7),
+            params!(8),
+            params!(9),
+            params!(10),
+            params!(11),
+        ];
         let k = (self.rows + 12).max(64).next_power_of_two().ilog2();
-        PARAMS[k as usize - 6].get_or_init(|| Params::new(k))
+        let index = k as usize - 6;
+        PARAMS[index].get_or_init(|| {
+            let mut data = DATA[index];
+            Params::read(&mut data).expect("embedded Halo 2 parameters")
+        })
     }
     pub fn prove(&self, source: &str, values: &[u64], public: &[Fp]) -> Result<Vec<u8>, Error> {
         let params = self.params();
@@ -30,8 +79,18 @@ impl Program {
             program: self,
             witness: Value::known(values),
         };
-        let vk = keygen_vk(params, &circuit.without_witnesses())?;
-        let pk = keygen_pk(params, vk, &circuit.without_witnesses())?;
+        let pk = self.prepared(|keys| {
+            if let Some(pk) = &keys.pk {
+                return Ok(Rc::clone(pk));
+            }
+            let pk = Rc::new(keygen_pk(
+                params,
+                (*keys.vk).clone(),
+                &circuit.without_witnesses(),
+            )?);
+            keys.pk = Some(Rc::clone(&pk));
+            Ok(pk)
+        })?;
         let mut transcript = Blake2bWrite::<_, _, Challenge255<_>>::init(vec![]);
         bind_source(&mut transcript, source, SOURCE_DOMAIN)?;
         create_proof(
@@ -51,11 +110,7 @@ impl Program {
         mut bytes: &[u8],
     ) -> Result<bool, Error> {
         let params = self.params();
-        let circuit = CircuitProgram {
-            program: self,
-            witness: Value::unknown(),
-        };
-        let vk = keygen_vk(params, &circuit)?;
+        let vk = self.prepared(|keys| Ok(Rc::clone(&keys.vk)))?;
         let mut transcript = Blake2bRead::<_, _, Challenge255<_>>::init(&mut bytes);
         if let Some((source, version)) = binding {
             match version {
@@ -227,6 +282,7 @@ impl Circuit<Fp> for CircuitProgram<'_> {
                             cell
                         }
                         Op::Constant(n) => gates.constant(n)?,
+                        Op::Quotient(_, _, n) => gates.range(self.witness.map(|w| w[i]), n)?.0,
                         Op::Add(a, b) | Op::Mul(a, b) => {
                             gates.binary(&wires[a], &wires[b], matches!(op, Op::Mul(..)))?
                         }
@@ -271,6 +327,28 @@ impl Circuit<Fp> for CircuitProgram<'_> {
 mod tests {
     use super::*;
     use halo2_proofs::dev::MockProver;
+
+    #[test]
+    fn quotient_and_remainder_are_constrained() {
+        for (operator, answer) in [("/", 3), ("%", 2)] {
+            let src = format!("private a:u8; public b:u8; reveal a {operator} b;");
+            let mut p = Program::compile(&src).unwrap();
+            p.optimize();
+            let values = p.eval(&[17, 5]).unwrap();
+            let check = |result: u64| {
+                let c = CircuitProgram {
+                    program: &p,
+                    witness: Value::known(&values),
+                };
+                MockProver::run(7, &c, vec![vec![Fp::from(5), Fp::from(result)]])
+                    .unwrap()
+                    .verify()
+                    .is_ok()
+            };
+            assert!(check(answer));
+            assert!(!check(answer + 1));
+        }
+    }
 
     #[test]
     fn constraints_enforce_assertions_and_public_inputs() {

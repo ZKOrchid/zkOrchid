@@ -1,6 +1,16 @@
-# Install zkOrchid 0.3.1
+# Install zkOrchid
 
-Get your system archive and SHA256SUMS from the [release page](https://github.com/ZKOrchid/zkOrchid/releases/tag/v0.3.1). These builds are unsigned. A matching checksum confirms that the bytes match the list. It cannot authenticate the publisher.
+Use the archive and SHA256SUMS from the same build. Published builds are on the [release page](https://github.com/ZKOrchid/zkOrchid/releases). The published 0.3.1 files are unsigned. A matching checksum confirms that the bytes match the list. It cannot authenticate the publisher.
+
+## Check a signed manifest
+
+For builds with `SHA256SUMS.sig`, obtain the expected Ed25519 signer fingerprint independently. Use a trusted OpenSSH installation in a POSIX shell.
+
+```sh
+ssh-keygen -Y check-novalidate -n zkorchid-release -s SHA256SUMS.sig < SHA256SUMS
+```
+
+Stop unless the command succeeds and the entire printed fingerprint matches the one you independently trust. This command checks the signature but does not establish the signer's identity. A fingerprint in the download itself cannot establish trust. Check each archive below before extraction. This is a manifest signature, separate from operating system code signing.
 
 ## Check the archive
 

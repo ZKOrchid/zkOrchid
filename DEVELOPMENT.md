@@ -18,6 +18,9 @@ zkorchid check-all examples/clamp.zko
 zkorchid build examples/threshold.zko > target/threshold.zkoc
 echo '{"price":17,"count":23,"minimum":391}' | zkorchid prove target/threshold.zkoc > target/threshold-proof.json
 zkorchid verify target/threshold-proof.json examples/threshold.zko
+echo '{"public":{"minimum":391},"result":1}' > target/policy.json
+zkorchid verify-policy target/threshold-proof.json examples/threshold.zko target/policy.json
+zkorchid test examples/split.zko examples/split.json
 ```
 
 Use `zkorchid new DIR` to scaffold a project, `zkorchid fmt FILE` to print formatted source, `zkorchid run FILE` to evaluate with JSON inputs on stdin, and `zkorchid lsp` for incremental updates, compiler diagnostics, navigation, rename, completion, highlighting and formatting. A compiled file contains readable source and the circuit instructions. The loader recompiles and checks the instructions before use. A failed verification exits nonzero.
@@ -28,9 +31,13 @@ Read [the language specification](SPEC.md), [SDK notes](sdk/README.md) and [secu
 
 The source archive includes the generated WebAssembly runtime. When changing the compiler, install the wasm32-unknown-unknown Rust target and wasm-bindgen CLI 0.2.130. Run `sh scripts/browser.sh` before rebuilding the native CLI. Test the wallet adapter separately with `cargo test --locked --manifest-path sdk/wallet/Cargo.toml`. Its in-memory integration test checks the recipient, amount and unsigned state of a Sapling payment, plus invalid-address and insufficient-funds errors. No live testnet transfer has been attempted.
 
-The VS Code extension lives in editors/vscode. Create `dist/` in the project root. Run `npm ci --ignore-scripts` and `npx --no-install vsce package --skip-license --out ../../dist/zkorchid-0.3.1.vsix` inside that directory for local packaging. Configure the machine-level setting zkorchid.serverPath. Navigation is lexical and document-local. The workspace symbol list covers open files. The server implements its advertised capabilities, with no claim of implementing every optional LSP feature.
+The VS Code extension lives in editors/vscode. Create `dist/0.4.0-dev/` in the project root. Run `npm ci --ignore-scripts` and `npx --no-install vsce package --out ../../dist/0.4.0-dev/zkorchid-0.4.0.vsix` inside that directory for local packaging. Configure the machine-level setting zkorchid.serverPath. Navigation is lexical and document-local. The workspace symbol list covers open files. The server implements its advertised capabilities, with no claim of implementing every optional LSP feature.
 
-Release assembly expects an Apple Silicon host binary, x64 musl Linux and x64 Windows gnullvm cross-target binaries, a VSIX in dist and an LLVM-MinGW distribution containing the matching x64 libunwind.dll. With the targets and linkers configured, run `sh scripts/build-cross.sh` then `python3 scripts/package.py PATH_TO_LLVM_MINGW`. Extract dist/zkorchid-sdk.zip to target/sdk-test before running `python3 scripts/smoke.py` and `node scripts/sdk-test.mjs`. Installers copy files in user space. Release archives are unsigned. To verify a downloaded file, open /verification and select it, or compare its SHA-256 digest with the entry for the same filename in SHA256SUMS. A match alone does not authenticate the publisher.
+Release assembly expects an Apple Silicon host binary, x64 musl Linux and x64 Windows gnullvm cross-target binaries, Python 3.11 or later, a VSIX in dist/0.4.0-dev and an LLVM-MinGW distribution containing the matching x64 libunwind.dll. With the targets and linkers configured, run `sh scripts/build-cross.sh` then `python3 scripts/package.py PATH_TO_LLVM_MINGW`. Extract dist/0.4.0-dev/zkorchid-sdk.zip to target/sdk-test before running `python3 scripts/smoke.py` and `node scripts/sdk-test.mjs`. Installers copy files in user space. Run `sh scripts/sign-release.sh` on the release machine to verify the six hashes and sign SHA256SUMS using the dedicated OpenSSH release key stored outside the repository. Repackaging invalidates this signature. Follow [the verification steps](INSTALL.md#check-a-signed-manifest). To verify a downloaded file, open /verification and select it, or compare its SHA-256 digest with the entry for the same filename in SHA256SUMS. A match alone does not authenticate the publisher.
+
+The [continuous integration workflow](.github/workflows/checks.yml) runs native tests on Linux, macOS and Windows. The Linux jobs also check the wallet, Python SDK and JavaScript SDK with both the bundled browser engine and a new build. The license in the VSIX must match the root LICENSE.
+
+On pushes of version tags, the workflow builds native CLIs following the checks, requests GitHub build provenance and uploads those binaries as workflow artifacts. Verify the exact downloaded executable with `gh attestation verify ./zkorchid --repo ZKOrchid/zkOrchid` (use `zkorchid.exe` on Windows). Inspect the source revision and workflow. These attestations apply only to those runner-built executables. Local archives require their own verification.
 
 ## Trust boundary
 
@@ -41,7 +48,7 @@ The language supports typed unsigned inputs, inlined functions, constants, compa
 
 ## Path to native contracts
 
-The key requirement is that every validating node reject a spend that violates a contract even if the sender replaces the entire application. [Orchard](https://zips.z.cash/zip-0224) already specifies its own action circuit. A wallet check or a proof in a memo cannot add that consensus rule.
+See the [escrow design and boundary cases](docs/escrow.md). The key requirement is that every validating node reject a spend that violates a contract even if the sender replaces the entire application. [Orchard](https://zips.z.cash/zip-0224) already specifies its own action circuit. A wallet check or a proof in a memo cannot add that consensus rule.
 
 1. **Specify one spend condition first.** Define a shielded escrow release and timeout refund. Specify who may approve each path, which funds are locked and what is visible. Keep a general-purpose virtual machine optional.
 2. **Define a consensus commitment.** Bind the permitted program or verifier, its version and the private state commitment to the locked value. Bind proofs to the network, authorized action, outputs and successor state. Preserve value conservation, authorization and nullifier checks. Reject stale or repeated transitions.
@@ -63,3 +70,7 @@ Only the export directory belongs on the web host. It contains the same browser
 compiler and verifier as the desktop server. The six download links redirect
 to the matching GitHub release. Keep the manifest in sync with those assets.
 The native command API stays on the local server.
+
+## Measure the browser engine in Node
+
+After extracting the SDK into `target/sdk-test`, run `node scripts/benchmark.mjs` from the project root. Each workload records the first proof for its circuit, then five timed rounds in the same Wasm instance. Public parameters can already be loaded from a previous workload. The proof engine retains at most one set of compiled circuit keys per thread. Each proof uses fresh randomness and inputs. The verification timing is a warm policy check immediately after proving. The script checks each proof against the expected answer and reports the median time for proving and policy verification separately. It also reports estimated rows and decoded proof bytes. Run on an idle machine. Times describe that runtime and device only.

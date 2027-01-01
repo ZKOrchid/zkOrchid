@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 type Result<T> = std::result::Result<T, String>;
 const MAX: u64 = (1 << 53) - 1;
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct Input {
     pub name: String,
     pub bits: u32,
@@ -22,12 +22,13 @@ pub enum Op {
     Constant(u64),
     Add(usize, usize),
     Mul(usize, usize),
+    Quotient(usize, usize, u32),
     Sub(usize, usize, u32),
     Ge(usize, usize, u32),
     Assert(usize),
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
 pub struct Program {
     pub inputs: Vec<Input>,
     pub ops: Vec<Op>,
@@ -63,7 +64,7 @@ impl Program {
         Ok(values)
     }
 
-    pub fn eval(&self, inputs: &[u64]) -> Result<Vec<u64>> {
+    pub fn eval(&self, inputs: &[u64]) -> std::result::Result<Vec<u64>, EvalError> {
         let mut values: Vec<u64> = Vec::new();
         for (index, &op) in self.ops.iter().enumerate() {
             let n = match op {
@@ -71,13 +72,16 @@ impl Program {
                 Op::Constant(n) => n,
                 Op::Add(a, b) => values[a] + values[b],
                 Op::Mul(a, b) => values[a] * values[b],
+                Op::Quotient(a, b, _) => values[a]
+                    .checked_div(values[b])
+                    .ok_or(EvalError::DivisionByZero)?,
                 Op::Sub(a, b, _) => values[a]
                     .checked_sub(values[b])
-                    .ok_or("Unsigned subtraction would be negative.")?,
+                    .ok_or(EvalError::Underflow)?,
                 Op::Ge(a, b, _) => u64::from(values[a] >= values[b]),
                 Op::Assert(a) => {
                     if values[a] != 1 {
-                        return Err(format!("Assertion failed at instruction {}.", index + 1));
+                        return Err(EvalError::Assertion(index + 1));
                     }
                     1
                 }
@@ -85,6 +89,36 @@ impl Program {
             values.push(n);
         }
         Ok(values)
+    }
+}
+
+#[derive(Debug)]
+pub enum EvalError {
+    Assertion(usize),
+    Underflow,
+    DivisionByZero,
+}
+impl EvalError {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Assertion(_) => "assertion",
+            Self::Underflow => "underflow",
+            Self::DivisionByZero => "division_by_zero",
+        }
+    }
+}
+impl std::fmt::Display for EvalError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Assertion(i) => write!(f, "Assertion failed at instruction {i}."),
+            Self::Underflow => f.write_str("Unsigned subtraction would be negative."),
+            Self::DivisionByZero => f.write_str("Division by zero."),
+        }
+    }
+}
+impl From<EvalError> for String {
+    fn from(e: EvalError) -> Self {
+        e.to_string()
     }
 }
 
@@ -105,6 +139,7 @@ struct Parser<'s> {
     tokens: Vec<Token<'s>>,
     at: usize,
     vars: HashMap<&'s str, Reg>,
+    constants: HashMap<&'s str, u64>,
     functions: HashMap<&'s str, (Program, Reg)>,
     program: Program,
     structs: HashMap<&'s str, Vec<(&'s str, &'s str)>>,
@@ -134,7 +169,7 @@ impl<'s> Parser<'s> {
                     .any(|op| rest.starts_with(op))
                 {
                     2
-                } else if b"+-*:;,(){}><=!.[ ]".contains(&c) {
+                } else if b"+-*/%:;,(){}><=!.[ ]".contains(&c) {
                     1
                 } else {
                     return Err(format!("{}:{col}: Unsupported character.", line + 1));
@@ -156,6 +191,7 @@ impl<'s> Parser<'s> {
             tokens,
             at: 0,
             vars: HashMap::new(),
+            constants: HashMap::new(),
             functions: HashMap::new(),
             program: Program::default(),
             structs: HashMap::new(),
@@ -219,6 +255,7 @@ impl<'s> Parser<'s> {
             return Err("Expected an identifier starting with a letter.".into());
         }
         if self.vars.contains_key(s)
+            || self.constants.contains_key(s)
             || self.functions.contains_key(s)
             || self.groups.contains(s)
             || self.indices.contains_key(s)
@@ -234,8 +271,8 @@ impl<'s> Parser<'s> {
         }
         let id = self.program.ops.len();
         self.program.rows += op.cost(&self.program);
-        if id >= 256 || self.program.rows > 1000 {
-            return Err("Circuit exceeds 256 instructions or 1000 rows.".into());
+        if id >= 512 || self.program.rows > 2000 {
+            return Err("Circuit exceeds 512 instructions or 2000 rows.".into());
         }
         self.program.ops.push(op);
         Ok(Reg { id, max })
@@ -301,8 +338,8 @@ impl<'s> Parser<'s> {
     fn leaf(&mut self, name: String, ty: &str, public: bool) -> Result<Reg> {
         let (bits, max) = self.scalar(ty)?;
         let i = self.program.inputs.len();
-        if i >= 16 {
-            return Err("At most 16 scalar inputs are allowed.".into());
+        if i >= 32 {
+            return Err("At most 32 scalar inputs are allowed.".into());
         }
         self.program.inputs.push(Input {
             name,
@@ -321,6 +358,10 @@ impl<'s> Parser<'s> {
         Ok(reg)
     }
     fn integer(&mut self) -> Result<usize> {
+        if let Some(&n) = self.constants.get(self.peek()) {
+            self.at += 1;
+            return n.try_into().map_err(|_| "Index is too large.".into());
+        }
         let n = self
             .peek()
             .parse()
@@ -343,8 +384,8 @@ impl<'s> Parser<'s> {
         if array {
             self.expect(";")?;
             let length = self.integer()?;
-            if !(1..=16).contains(&length) {
-                return Err("Array length must be 1 to 16.".into());
+            if !(1..=32).contains(&length) {
+                return Err("Array length must be 1 to 32.".into());
             }
             self.expect("]")?;
             for i in 0..length {
@@ -367,7 +408,23 @@ impl<'s> Parser<'s> {
         Ok(())
     }
     fn definitions(&mut self) -> Result<()> {
-        while matches!(self.peek(), "struct" | "enum" | "fn") {
+        while matches!(self.peek(), "struct" | "enum" | "fn" | "const") {
+            if self.eat("const") {
+                let name = self.name()?;
+                self.expect(":")?;
+                let ty = self.peek();
+                let (_, max) = self.scalar(ty)?;
+                self.at += 1;
+                self.expect("=")?;
+                let expr = self.expr(0, 0)?;
+                self.expect(";")?;
+                let value = std::mem::take(&mut self.program).eval(&[])?[expr.id];
+                if value > max {
+                    return Err(format!("{name} exceeds the range of {ty}."));
+                }
+                self.constants.insert(name, value);
+                continue;
+            }
             if self.eat("struct") {
                 self.type_decl(true)?;
                 continue;
@@ -424,9 +481,22 @@ impl<'s> Parser<'s> {
                 if mutable {
                     self.mutable.insert(name);
                 }
-            } else if self.eat("assert") {
+            } else if matches!(self.peek(), "assert" | "assert_eq" | "assert_neq")
+                && self.tokens[self.at + 1].text == "("
+            {
+                let assertion = self.peek();
+                self.at += 1;
                 self.expect("(")?;
-                let condition = self.expr(0, 0)?;
+                let mut condition = self.expr(0, 0)?;
+                if assertion != "assert" {
+                    self.expect(",")?;
+                    let rhs = self.expr(0, 0)?;
+                    condition = self.binary(
+                        if assertion == "assert_eq" { "==" } else { "!=" },
+                        condition,
+                        rhs,
+                    )?;
+                }
                 self.expect(")")?;
                 Self::boolean(condition)?;
                 self.emit(Op::Assert(condition.id), 1)?;
@@ -436,9 +506,9 @@ impl<'s> Parser<'s> {
                 let start = self.integer()?;
                 self.expect("..")?;
                 let end = self.integer()?;
-                if start >= end || end > 16 || self.indices.len() >= 4 {
+                if start >= end || end > 32 || self.indices.len() >= 4 {
                     return Err(
-                        "Loops require 0 <= start < end <= 16 and at most four nested loops."
+                        "Loops require 0 <= start < end <= 32 and at most four nested loops."
                             .into(),
                     );
                 }
@@ -498,6 +568,26 @@ impl<'s> Parser<'s> {
         match op {
             "+" => self.emit(Op::Add(x, y), a.max + b.max),
             "*" => self.emit(Op::Mul(x, y), a.max.saturating_mul(b.max)),
+            "/" | "%" => {
+                if b.max == 0 {
+                    return Err("Division by zero.".into());
+                }
+                // Range-check q and r, then require a = q*b + r and r < b, which also excludes b = 0.
+                let width = a.max.max(1).ilog2() + 1;
+                let q = self.emit(Op::Quotient(x, y, width), a.max)?;
+                let product = self.emit(Op::Mul(q.id, y), a.max)?;
+                let r = self.binary("-", a, product)?;
+                let valid = self.binary("<", r, b)?;
+                self.emit(Op::Assert(valid.id), 1)?;
+                if op == "/" {
+                    Ok(q)
+                } else {
+                    Ok(Reg {
+                        max: r.max.min(b.max - 1),
+                        ..r
+                    })
+                }
+            }
             "-" => self.emit(Op::Sub(x, y, n), a.max),
             ">=" => self.emit(Op::Ge(x, y, n), 1),
             "<=" => self.emit(Op::Ge(y, x, n), 1),
@@ -575,6 +665,7 @@ impl<'s> Parser<'s> {
                 Op::Constant(n) => Op::Constant(n),
                 Op::Add(a, b) => Op::Add(ids[a], ids[b]),
                 Op::Mul(a, b) => Op::Mul(ids[a], ids[b]),
+                Op::Quotient(a, b, n) => Op::Quotient(ids[a], ids[b], n),
                 Op::Ge(a, b, n) => Op::Ge(ids[a], ids[b], n),
                 Op::Sub(a, b, n) => Op::Sub(ids[a], ids[b], n),
                 Op::Assert(a) => Op::Assert(ids[a]),
@@ -637,6 +728,8 @@ impl<'s> Parser<'s> {
                     .ok_or("Unknown array or index out of bounds.")?
             } else if let Some(&i) = self.indices.get(token) {
                 self.emit(Op::Constant(i as u64), i as u64)?
+            } else if let Some(&n) = self.constants.get(token) {
+                self.emit(Op::Constant(n), n)?
             } else if self.eat("(") {
                 let mut args = Vec::new();
                 if !self.eat(")") {
@@ -665,7 +758,7 @@ impl<'s> Parser<'s> {
                 "&&" => 2,
                 "==" | "!=" | ">=" | "<=" | ">" | "<" => 3,
                 "+" | "-" => 4,
-                "*" => 5,
+                "*" | "/" | "%" => 5,
                 _ => break,
             };
             if prec < min {
@@ -782,6 +875,7 @@ impl Op {
             Op::Input(i) => p.inputs[i].bits as usize,
             Op::Ge(_, _, n) => n as usize + 4,
             Op::Sub(_, _, n) => n as usize + 1,
+            Op::Quotient(_, _, n) => n as usize,
             _ => 1,
         }
     }
@@ -839,7 +933,7 @@ pub fn validate_module(src: &str) -> Result<()> {
     let mut parser = Parser::new(src)?;
     parser.definitions()?;
     if !parser.peek().is_empty() || parser.at == 0 {
-        return Err("A module may only declare functions, records and enums.".into());
+        return Err("A module may only declare constants, functions, records and enums.".into());
     }
     Ok(())
 }

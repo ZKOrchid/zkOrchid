@@ -25,7 +25,7 @@
     <a href="/llms">For AI agents ↗</a>
   </aside>
   <article class="wrap reference">
-    <div class="eyebrow"><i></i> zkOrchid / 0.3.1</div>
+    <div class="eyebrow"><i></i> zkOrchid / 0.4.0-dev</div>
     <h1>Language <em>reference</em></h1>
     <p>
       Write a rule once. Evaluate it on your machine, generate a Halo 2 proof
@@ -35,7 +35,7 @@
     <p>
       Open <a href="/playground">the playground</a> or build the CLI with
       <code>cargo build --release --locked</code> from the project directory.
-      The executable is <code>target/release/zkorchid</code>. With its directory
+      The new operators and policy commands require the 0.4 source build. Published 0.3.1 binaries support the original example. The executable is <code>target/release/zkorchid</code>. With its directory
       on your PATH, try these commands in a new working directory.
     </p>
     <pre>
@@ -104,19 +104,19 @@ reveal amount &gt;= minimum;</pre
     <h2 id="syntax">Writing programs</h2>
     <ul>
       <li>
-        Start with optional functions. Each takes typed arguments and finishes
+        Define typed constants such as <code>const LINES: u8 = 3;</code> and optional functions. Each takes typed arguments and finishes
         with <code>return</code>. Functions can call earlier definitions. There
         is no recursion.
       </li>
       <li>
-        Declare up to 16 named inputs using <code>private</code> or
+        Declare up to 32 scalar inputs using <code>private</code> or
         <code>public</code>. Choose <code>ZEC</code>, <code>bool</code>,
         <code>u8</code>, <code>u16</code>, <code>u32</code> or <code>u52</code>.
         All are unsigned. Pass booleans as 0 or 1 in JSON.
       </li>
       <li>
         Introduce immutable values with <code>let</code>. Use
-        <code>assert(condition);</code> to require a constraint. End the program
+        <code>assert(condition);</code> to require a constraint. Use <code>assert_eq(a,b)</code> for equality or <code>assert_neq(a,b)</code> for inequality. End the program
         with one <code>reveal expression;</code>.
       </li>
       <li>
@@ -127,7 +127,7 @@ reveal amount &gt;= minimum;</pre
     </ul>
     <p>
       Operators from highest to lowest precedence are <code>!</code>,
-      <code>*</code>, <code>+ -</code>,
+      <code>* / %</code>, <code>+ -</code>,
       <code>&lt; &lt;= == != &gt;= &gt;</code>, <code>&amp;&amp;</code> and
       <code>||</code>. Group expressions with parentheses. Use
       <code>min(a,b)</code>, <code>max(a,b)</code> and
@@ -135,9 +135,9 @@ reveal amount &gt;= minimum;</pre
       boolean operations are evaluated.
     </p>
     <p>
-      Subtraction must stay nonnegative. The compiler rejects expressions whose
+      Division rounds down and <code>%</code> returns the remainder. A zero divisor stops evaluation. Subtraction must stay nonnegative. The compiler rejects expressions whose
       conservative maximum exceeds 2⁵³ − 1. Source is limited to 8 KiB, 32
-      expression levels, 256 expanded instructions and a 1,000-row budget.
+      expression levels, 512 expanded instructions and a 2,000-row budget.
     </p>
     <h2 id="collections">Collections and payment rules</h2>
     <p>
@@ -175,9 +175,9 @@ reveal meets_minimum(total, rule.minimum);</pre
     </a>
     <p>
       Only <code>let mut</code> bindings can be reassigned. Loop ranges are
-      ascending and end-exclusive with literal bounds between 0 and 16. At most
+      ascending and end-exclusive with constant bounds between 0 and 32. At most
       four nested loops and 256 expanded iterations are allowed. Arrays take
-      1–16 scalar elements. Structs accept scalar fields. Pass individual fields
+      1–32 scalar elements. Structs accept scalar fields. Pass individual fields
       to functions. No dynamic indexing, heap allocation or recursion is
       supported.
     </p>
@@ -186,7 +186,7 @@ reveal meets_minimum(total, rule.minimum);</pre
       at 2,100,000,000,000,000. <code>zec(2)</code> converts two whole ZEC to
       200,000,000 zatoshis. <code>zats(50)</code> gives 50. Arithmetic returns
       integers. Review the units when mixing counts and amounts. The
-      <code>ShieldedAddress</code> recipient is available in the testnet invoice
+      <code>ShieldedAddress</code> recipient is available in the invoice
       grammar only.
     </p>
     <p>
@@ -194,13 +194,39 @@ reveal meets_minimum(total, rule.minimum);</pre
       own line. CLI projects also accept local source modules and pinned
       packages. Learn about <a href="/packages">resolution and versioning</a>.
     </p>
+    <h3>Split an expense</h3>
+    <p>
+      Open <a href="/playground?program=split">split.zko</a>. The program adds
+      three private costs, divides by the number of people and applies a cap.
+      Four people splitting 1,000,001 zatoshis each owe 250,000. The original
+      payer covers the leftover zatoshi. With the group size and share, a
+      reader can sometimes narrow down the total.
+    </p>
+    <pre>let share = total / people;
+let leftover = total % people;
+assert_eq(share * people + leftover, total);
+reveal min(share, cap);</pre>
+    <p>
+      For trusted expense records, the <a href="/sdk">JavaScript SDK</a>
+      supports issuer signatures over a proof, recipient request and challenge.
+      A signature identifies the issuer responsible for checking the records.
+    </p>
     <h2 id="tests">Three different checks</h2>
     <p>
       <code>check</code> compiles the source and lists its inputs.
       <code>test</code> evaluates cases in a JSON array. Each case supplies
       <code>inputs</code> and an expected <code>result</code>.
     </p>
-    <pre>[{"inputs":{"price":17,"count":23,"minimum":392},"result":0}]</pre>
+    <pre>[
+  {"inputs":{"price":17,"count":23,"minimum":392},"result":0},
+  {"inputs":{"price":17,"count":0,"minimum":392},"should_fail":"assertion"}
+]</pre>
+    <p>
+      For a rejection test, choose a failure in the <strong>Expect</strong> menu
+      or use <code>should_fail</code> with <code>assertion</code>,
+      <code>underflow</code> or <code>division_by_zero</code>. Bad input names,
+      out of range values and compile errors always fail the case.
+    </p>
     <p>
       <code>check-all</code> evaluates every combination when the declared
       inputs total at most 16 bits. It stops at the first failed assertion or
@@ -220,7 +246,19 @@ reveal meets_minimum(total, rule.minimum);</pre
       arithmetic proof only binds its circuit and result. Neither establishes
       identity, ownership of funds or settlement.
     </p>
-    <h2 id="wallet">Request a testnet payment</h2>
+    <p>
+      For an application decision, load a trusted program and paste your
+      policy in <strong>Expected statement</strong>. The policy must come
+      from your application. For the first example, use the JSON below.
+    </p>
+    <pre>{"public":{"minimum":391},"result":1}</pre>
+    <p>
+      Choose <strong>Check policy</strong> or save the JSON to policy.json and run
+      <code>zkorchid verify-policy proof.json main.zko policy.json</code>.
+      The CLI returns success only for a version 4 proof matching the program,
+      all public fields and the exact answer.
+    </p>
+    <h2 id="wallet">Request a shielded payment</h2>
     <pre>
 invoice testnet {
     recipient: ShieldedAddress;
@@ -237,6 +275,14 @@ invoice testnet {
       the destination in your wallet. The wallet handles authorization and
       broadcast. The <a href="/tools#wallet">Rust testnet wallet SDK</a> prepares
       an unsigned PCZT. <a href="/downloads#sdks">Download and test the SDK</a>.
+    </p>
+    <p>
+      In 0.4, select <strong>Mainnet · Real ZEC</strong> to request a real payment.
+      Changing networks clears the amount, recipient and QR code. Enter a shielded-only
+      mainnet address and review the exact amount. The CLI requires
+      <code>invoice mainnet</code> in the file and <code>zkorchid invoice-mainnet FILE</code>.
+      A request does not move ZEC. The Rust wallet adapter remains testnet only.
+      <a href="/mainnet">Follow a 0.005 ZEC request through confirmation on mainnet.</a>
     </p>
     <h2 id="editor">Files and editor support</h2>
     <p>
@@ -278,19 +324,19 @@ const result = instance.exports.run(17n, 23n, 391n)</pre
 import { createRuntime } from "./index.mjs"
 const zko = await createRuntime()
 const proof = zko.prove(source, { price: 17, count: 23, minimum: 391 })
-const ok = zko.verify(proof, source)</pre
+const ok = zko.verifyPolicy(proof, source, {public: {minimum: 391}, result: 1})</pre
     >
     <p>
       Python uses the installed CLI. Place <code>zkorchid.py</code> in your
-      project. Verification checks the expected source. Independently check the
-      public inputs and expected result in both SDKs.
+      project. Use your own expected source, public inputs and result in both SDKs.
     </p>
     <pre>
 from zkorchid import Client
 zko = Client()
 proof = zko.prove(source, price=17, count=23, minimum=391)
-assert zko.verify(proof, source)
-assert proof["public"] == {"minimum": 391} and proof["result"] == 1</pre
+policy = {"public": {"minimum": 391}, "result": 1}
+if not zko.verify_policy(proof, source, policy):
+    raise ValueError("Unexpected claim")</pre
     >
     <h2 id="cli">Command reference</h2>
     <p>
@@ -307,6 +353,7 @@ zkorchid build FILE
 zkorchid run FILE
 zkorchid prove FILE
 zkorchid verify PROOF [EXPECTED_PROGRAM]
+zkorchid verify-policy PROOF EXPECTED_PROGRAM POLICY.json
 zkorchid test FILE CASES
 zkorchid check-all FILE
 zkorchid wasm FILE OUTPUT.wasm
@@ -320,7 +367,7 @@ zkorchid --tailscale</pre
     >
     <p>
       Run, prove and invoice read a JSON object from standard input. Without a
-      filename, check, fmt, build, run, prove, verify, testnet invoice and
+      filename, check, fmt, build, run, prove, verify, invoice, invoice-mainnet and
       check-all accept a JSON request containing source. Wrap program arguments
       in
       <code>inputs</code>. For a named program, pass the input object directly.

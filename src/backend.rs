@@ -16,6 +16,7 @@ impl Program {
             let op = match op {
                 Op::Add(a, b) => Op::Add(ids[a], ids[b]),
                 Op::Mul(a, b) => Op::Mul(ids[a], ids[b]),
+                Op::Quotient(a, b, n) => Op::Quotient(ids[a], ids[b], n),
                 Op::Sub(a, b, n) => Op::Sub(ids[a], ids[b], n),
                 Op::Ge(a, b, n) => Op::Ge(ids[a], ids[b], n),
                 Op::Assert(a) => Op::Assert(ids[a]),
@@ -38,22 +39,58 @@ impl Program {
 
     pub fn report(&self, original: usize) -> Value {
         let mut dependencies: Vec<u32> = vec![];
+        let mut reversible = Vec::new();
+        let mut asserted = 0;
+        let private = self
+            .inputs
+            .iter()
+            .enumerate()
+            .fold(0u32, |mask, (k, input)| {
+                if input.public {
+                    mask
+                } else {
+                    mask | (1u32 << k)
+                }
+            });
         let mut graph = vec![];
         for (i, &op) in self.ops.iter().enumerate() {
             let args = match op {
                 Op::Input(_) | Op::Constant(_) => vec![],
                 Op::Assert(a) => vec![a],
-                Op::Add(a, b) | Op::Mul(a, b) | Op::Sub(a, b, _) | Op::Ge(a, b, _) => vec![a, b],
+                Op::Add(a, b)
+                | Op::Mul(a, b)
+                | Op::Quotient(a, b, _)
+                | Op::Sub(a, b, _)
+                | Op::Ge(a, b, _) => vec![a, b],
             };
             let mask = match op {
-                Op::Input(k) if !self.inputs[k].public => 1u32 << k,
+                Op::Input(k) => 1u32 << k,
                 _ => args.iter().fold(0, |m, &k| m | dependencies[k]),
             };
+            if matches!(op, Op::Assert(_)) {
+                asserted |= mask;
+            }
+            // Follow a single secret through operations invertible from the public statement.
+            let exposes = match op {
+                Op::Input(k) => !self.inputs[k].public,
+                Op::Add(a, b) | Op::Sub(a, b, _) => {
+                    (reversible[a] && dependencies[b] & private == 0)
+                        || (reversible[b] && dependencies[a] & private == 0)
+                }
+                Op::Mul(a, b) => {
+                    (reversible[a] && matches!(self.ops[b], Op::Constant(n) if n > 0))
+                        || (reversible[b] && matches!(self.ops[a], Op::Constant(n) if n > 0))
+                }
+                Op::Quotient(a, b, _) => reversible[a] && matches!(self.ops[b], Op::Constant(1)),
+                _ => false,
+            };
+            reversible.push(exposes);
             dependencies.push(mask);
-            graph.push(json!({"id":i,"op":op,"args":args,"private":mask!=0,"rows":op.cost(self)}));
+            graph.push(json!({"id":i,"op":op,"args":args,"private":mask & private !=0,"rows":op.cost(self)}));
         }
         let mut warnings = Vec::new();
-        let mask = dependencies[self.output];
+        let result = dependencies[self.output];
+        let mask = result & private;
         if let Op::Input(k) = self.ops[self.output]
             && !self.inputs[k].public
         {
@@ -63,8 +100,18 @@ impl Program {
             ))
         } else if mask.count_ones() == 1 {
             let input = &self.inputs[mask.trailing_zeros() as usize];
-            if input.bits <= 16 {
-                warnings.push(format!("Only {} depends on a secret in the result. Its domain has at most {} possibilities.",input.name,1u64<<input.bits))
+            if reversible[self.output] {
+                warnings.push(format!("The public result and public inputs let a reader recover {} by reversing the arithmetic.", input.name));
+            } else if input.bits <= 16 {
+                warnings.push(format!("The result depends on one private input, {}. It has at most {} possible values.",input.name,1u64<<input.bits))
+            }
+        }
+        for (k, input) in self.inputs.iter().enumerate() {
+            if (result | asserted) & (1u32 << k) == 0 {
+                warnings.push(format!(
+                    "{} does not contribute to the result or an assertion.",
+                    input.name
+                ));
             }
         }
         let domain = (self.rows + 12).max(64).next_power_of_two();
@@ -112,7 +159,11 @@ impl Program {
                     trap(&mut f);
                     f.instruction(&I64Const(1));
                 }
-                Op::Add(a, b) | Op::Mul(a, b) | Op::Sub(a, b, _) | Op::Ge(a, b, _) => {
+                Op::Add(a, b)
+                | Op::Mul(a, b)
+                | Op::Quotient(a, b, _)
+                | Op::Sub(a, b, _)
+                | Op::Ge(a, b, _) => {
                     if matches!(op, Op::Sub(..)) {
                         f.instruction(&get(a))
                             .instruction(&get(b))
@@ -123,6 +174,7 @@ impl Program {
                     match op {
                         Op::Add(..) => f.instruction(&I64Add),
                         Op::Mul(..) => f.instruction(&I64Mul),
+                        Op::Quotient(..) => f.instruction(&I64DivU),
                         Op::Sub(..) => f.instruction(&I64Sub),
                         _ => f.instruction(&I64GeU).instruction(&I64ExtendI32U),
                     };

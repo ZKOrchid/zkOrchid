@@ -1,0 +1,35 @@
+<article class="wrap reference receipt">
+  <div class="eyebrow"><i></i> Zcash mainnet &nbsp; / &nbsp; 01 Jan 2027</div>
+  <h1>A shielded payment<br />on <em>mainnet.</em></h1>
+  <p>We used a zkOrchid invoice to send 0.005 ZEC between two shielded addresses in the same wallet. Zcash included the payment in block 3,738,104.</p>
+  <section class="receipt-card" aria-label="Confirmed self-payment">
+    <dl>
+      <div><dt>Wallet received</dt><dd>0.005 ZEC</dd></div>
+      <div><dt>Network fee</dt><dd>0.00002 ZEC</dd></div>
+      <div><dt>Confirmed in block</dt><dd><a href="https://zecblock.com/block/3738104" rel="noreferrer" aria-description="Check the block height and timestamp on ZecBlock.">3,738,104 ↗</a></dd></div>
+    </dl>
+    <pre data-label="Transaction ID">70f708ddd5a909f4e85fbf9a2bfc10d37e24bd70bab3c5a4b8d0e92a72619ebf</pre>
+    <div class="actions">
+      <a class="btn" href="https://zecblock.com/tx/70f708ddd5a909f4e85fbf9a2bfc10d37e24bd70bab3c5a4b8d0e92a72619ebf" rel="noreferrer" aria-description="Look up this transaction on ZecBlock.">View transaction ↗</a>
+      <a href="#report">Get signed report ↓</a>
+    </div>
+  </section>
+  <h2>What can you <em>check?</em></h2>
+  <p><strong>On the public chain.</strong> Look up the transaction ID in a Zcash explorer and compare the block height. The block timestamp is <time datetime="2027-01-01T12:17:05Z">1 January 2027 at 12:17:05 UTC</time>. The transfer amount and addresses stay shielded.</p>
+  <p><strong>Inside the wallet.</strong> We compared the mined transaction with the signed bytes, then scanned the block. The wallet decrypted a receipt for 500,000 zatoshis at the requested address and verified the change. Only the fee left the account.</p>
+  <h2>From invoice to <em>receipt.</em></h2>
+  <p>We ran this invoice through zkOrchid 0.4.0-dev twice, once from source and once from the compiled file. We supplied the address separately. Both runs produced the same ZIP 321 payment request.</p>
+  <pre data-label="mainnet.zko">{{invoice}}</pre>
+  <p>A separate wallet checked the request, selected the funds, signed the payment offline and submitted it to Zcash. The compiler and the playground only create the request.</p>
+  <p><a href="/mainnet.zko" download>Download the invoice ↓</a> &nbsp; · &nbsp; <a href="/docs#wallet">Read the invoice guide →</a></p>
+  <h2 id="report">Signed <em>report.</em></h2>
+  <p>The report records the block hash, transaction ID, SHA-256 digests and wallet checks. The project signature covers this report. The wallet’s observations about the amount and recipient remain private checks.</p>
+  <p><a download href="/mainnet.json">Download JSON ↓</a> &nbsp; · &nbsp; <a download href="/mainnet.json.sig">Download signature ↓</a></p>
+  <details>
+    <summary>Check the report with OpenSSH</summary>
+    <p>Save both files in the same directory and run this command there.</p>
+    <pre data-label="Check signature">ssh-keygen -Y check-novalidate -n zkorchid-mainnet -s mainnet.json.sig &lt; mainnet.json</pre>
+    <p>Check for a good signature, then compare the signing key fingerprint with a copy you trust. The command verifies the signature without establishing who owns the key.</p>
+    <code>SHA256:6oM1I9gzYxRnlZJthScca0ybYiLaBqfn4fqQqEO51yg</code>
+  </details>
+</article>

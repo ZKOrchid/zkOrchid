@@ -99,6 +99,8 @@ function createLab() {
   // Bundles and test vectors are kept in memory only.
   function compare() {
     const match = $("source-match");
+    if (view === "verify")
+      $("run").textContent = $("policy").value.trim() ? "Check policy →" : labels.verify;
     if (!bundle) {
       $("proof-stats").textContent = "Open a proof JSON file or generate one in Prove.";
       match.textContent = "";
@@ -119,6 +121,7 @@ function createLab() {
       ["Editor source", equal ? "Original" : "Changed"],
     ]);
   }
+  $("policy").oninput = () => reset();
   $("clear-trusted").onclick = () => {
     trusted = undefined;
     $("trusted-file").value = "";
@@ -187,7 +190,7 @@ function createLab() {
   $("proof-clear").onclick = () => {
     remember(null);
     pendingProof = bundle = null;
-    $("file").value = $("trusted-file").value = "";
+    $("file").value = $("trusted-file").value = $("policy").value = "";
     $("clear-trusted").hidden = true;
     trusted = undefined;
     sources.verify = "";
@@ -203,22 +206,23 @@ function createLab() {
     $("invoice-qr").hidden = $("save-qr").hidden = $("copy-uri").hidden = true;
     const source = $("source").value;
     const recipient = $("recipient").value.trim();
-    const entries = [["Network", "Zcash testnet"], ["Request", "ZIP 321"]];
+    const entries = [["Network", "Zcash " + paymentNetwork()], ["Request", "ZIP 321"]];
     stats("invoice-stats", entries);
     $("address-check").textContent = "";
     try {
       const spec = await request("check", { source });
       if (revision !== id) return;
-      if (!Number.isSafeInteger(spec.zatoshis)) throw Error("Use a testnet invoice program.");
+      if (!Number.isSafeInteger(spec.zatoshis)) throw Error("Use an invoice program.");
+      if (spec.source.split(/\s+/)[1] !== paymentNetwork()) throw Error("Choose the same network in the source and network menu.");
       entries.push(["Zatoshis", spec.zatoshis.toLocaleString("en-US")]);
       stats("invoice-stats", entries);
       if (!recipient) {
         $("address-check").textContent = "Enter a recipient to check its shielded receivers.";
         return;
       }
-      await request("invoice", {source, recipient});
+      await request(invoiceAction(), {source, recipient});
       if (revision !== id) return;
-      $("address-check").textContent = "Valid shielded-only testnet address.";
+      $("address-check").textContent = "Valid shielded-only " + paymentNetwork() + " address.";
     } catch (e) {
       if (revision === id) $("address-check").textContent = e.message;
     }
@@ -251,7 +255,7 @@ function createLab() {
     const uri = currentUri;
     $("invoice-qr").toBlob(blob => {
       if (uri !== currentUri) return;
-      if (blob) download(blob, "zkorchid-testnet-invoice.png", "image/png");
+      if (blob) download(blob, "zkorchid-" + paymentNetwork() + "-invoice.png", "image/png");
       else $("address-check").textContent = "Could not save QR image.";
     });
   };
@@ -291,7 +295,7 @@ function createLab() {
       const outcome = results[index];
       row.dataset.outcome = outcome?.status || "Ready";
       const inputs = Object.entries(test.inputs).map(([n, v]) => n + "=" + v).join(", ");
-      for (const value of [index + 1, inputs || "No inputs", test.result, outcome?.value ?? "—", row.dataset.outcome])
+      for (const value of [index + 1, inputs || "No inputs", test.result ?? test.should_fail, outcome?.value ?? "—", row.dataset.outcome])
         row.insertCell().textContent = value;
       const remove = document.createElement("button");
       remove.textContent = "×";
@@ -309,7 +313,9 @@ function createLab() {
   }
   const number = value => Number.isSafeInteger(value) && value >= 0;
   function validCase(test) {
-    return test && number(test.result) && test.inputs && typeof test.inputs === "object" &&
+    return test && Object.keys(test).length === 2 &&
+      (number(test.result) || ["assertion", "underflow", "division_by_zero"].includes(test.should_fail)) &&
+      test.inputs && typeof test.inputs === "object" &&
       !Array.isArray(test.inputs) && Object.values(test.inputs).every(number);
   }
   function validateInputs(inputs) {
@@ -319,7 +325,7 @@ function createLab() {
       throw Error("Input names must match the current program.");
   }
   async function examples() {
-    for (const name of ["threshold", "basket"]) {
+    for (const name of ["threshold", "basket", "split"]) {
       try {
         const response = await fetch("/" + name + ".json");
         if (!response.ok) continue;
@@ -347,9 +353,9 @@ function createLab() {
       const tests = JSON.parse(await file.text());
       if (name !== key()) return;
       if (!Array.isArray(tests) || !tests.length || !tests.every(validCase))
-        throw Error("Use a list of cases with numeric inputs and expected results.");
+        throw Error("Each case needs numeric inputs and either result or should_fail.");
       tests.forEach(test => validateInputs(test.inputs));
-      const merged = [...(suites.get(name) || []), ...tests.map(({inputs, result}) => ({inputs, result}))];
+      const merged = [...(suites.get(name) || []), ...tests];
       if (merged.length > 64) throw Error("Keep at most 64 cases per file.");
       suites.set(name, merged);
       drawTests();
@@ -357,8 +363,14 @@ function createLab() {
       $("test-status").textContent = e instanceof SyntaxError ? "Invalid JSON." : e.message;
     }
   };
+  $("expectation").onchange = () => {
+    $("expected").parentElement.hidden = $("expectation").value !== "result";
+  };
   $("add-case").onclick = () => {
-    const test = { inputs: values("fields"), result: $("expected").valueAsNumber };
+    const expected = $("expectation").value;
+    const test = { inputs: values("fields") };
+    if (expected === "result") test.result = $("expected").valueAsNumber;
+    else test.should_fail = expected;
     try {
       validateInputs(test.inputs);
       if (!validCase(test)) throw Error("Enter whole, non-negative inputs and an expected result.");
@@ -384,20 +396,31 @@ function createLab() {
     for (const test of suites.get(key())) {
       try {
         validateInputs(test.inputs);
-        const {result} = await request("run", {source, inputs: test.inputs});
-        rows.push({value: result, status: result === test.result ? "Pass" : "Fail"});
+        const {actual, passed} = await request("test-case", {source, case: test});
+        rows.push({value: actual, status: passed ? "Pass" : "Fail"});
       } catch (e) { rows.push({value: e.message, status: "Error"}); }
       if (id !== generation) return;
     }
     drawTests(rows);
     log("Tests", start, $("test-status").textContent);
   };
-  function checkTrusted() {
+  function policyRequest(statement) {
     if (trusted === null) throw Error("Replace or remove the unreadable expected source.");
     if ($("trusted-file").files.length && trusted === undefined)
       throw Error("Wait for the expected source to load.");
     if (trusted !== undefined && trusted !== $("source").value.trim())
       throw Error("Verification blocked. The editor differs from the expected source.");
+    const text = $("policy").value.trim();
+    if (!text) return null;
+    if (!trusted) throw Error("Choose your trusted .zko file to check a policy.");
+    if (statement.source !== bundle.source || statement.result !== bundle.result ||
+        Object.keys(bundle.public).some(k => statement.public[k] !== bundle.public[k]))
+      throw Error("Restore the original statement before checking a policy.");
+    try {
+      return {bundle, source: trusted, policy: JSON.parse(text)};
+    } catch {
+      throw Error("Expected statement must be JSON with public and result fields.");
+    }
   }
-  return {checkTrusted, selectMode, profile, result, invoice, compare, remember, drawTests, examples, log};
+  return {policyRequest, selectMode, profile, result, invoice, compare, remember, drawTests, examples, log};
 }

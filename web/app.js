@@ -34,6 +34,7 @@ const initial = {
     "rule.state": 1,
   },
   clamp: { amount: 120, limit: 100 },
+  split: { "costs[0]": 250000, "costs[1]": 500000, "costs[2]": 250001, people: 4, cap: 300000 },
   product: { x: 17, y: 23 },
   limits: { age: 25, lower: 18, upper: 35 },
 };
@@ -70,6 +71,7 @@ function explainResult(value) {
     basket: value ? "Basket meets minimum" : "Basket below minimum",
     product: "Product of x and y",
     clamp: "Final charge",
+    split: "Zatoshis per person after the cap",
     limits: value ? "Inside range" : "Outside range",
   };
   return " · " + descriptions[key()];
@@ -102,7 +104,7 @@ function colorCode() {
   const text = $("source").value;
   const pre = $("highlight");
   if (pre.textContent === text + "\n") return;
-  const tokens = /\/\/[^\n]*|\b(?:private|public|fn|let|mut|return|assert|reveal|enum|struct|for|in|import|invoice|pay|testnet|true|false)\b|\b(?:u8|u16|u32|bool|ZEC|ShieldedAddress)\b|\b\d+(?:\.\d+)?\b|[a-zA-Z_]\w*(?=\()/g;
+  const tokens = /\/\/[^\n]*|\b(?:private|public|const|fn|let|mut|return|assert|assert_eq|assert_neq|reveal|enum|struct|for|in|import|invoice|pay|testnet|mainnet|true|false)\b|\b(?:u8|u16|u32|u52|bool|ZEC|ShieldedAddress)\b|\b\d+(?:\.\d+)?\b|[a-zA-Z_]\w*(?=\()/g;
   const fragment = document.createDocumentFragment();
   let offset = 0;
   for (const {0: word, index} of text.matchAll(tokens)) {
@@ -121,7 +123,29 @@ function syncScroll() {
   $("lines").scrollTop = $("highlight").scrollTop = $("source").scrollTop;
   $("highlight").scrollLeft = $("source").scrollLeft;
 }
+const paymentNetwork = () => $("payment-network").value;
+const invoiceAction = () => paymentNetwork() === "mainnet" ? "invoice-mainnet" : "invoice";
+$("payment-network").value = "testnet";
+$("payment-network").onchange = () => {
+  const network = paymentNetwork();
+  $("recipient").value = "";
+  $("source").value = $("source").value
+    .replace(/^(\s*invoice\s+)(testnet|mainnet)\b/, (_, prefix) => prefix + network)
+    .replace(/(\bpay\s+recipient\s+)\S*(\s+ZEC;)/, (_, prefix, suffix) => prefix + suffix);
+  $("source").oninput();
+  $("amount").focus();
+};
 function invoiceAmount() {
+  const network = paymentNetwork();
+  const real = network === "mainnet";
+  $("payment-network").toggleAttribute("data-mainnet", real);
+  $("engine").textContent = "ZIP 321 · " + network;
+  $("run").textContent = real ? "Create mainnet request →" : labels.invoice;
+  $("address-label").textContent = "Shielded-only " + network + " address";
+  $("recipient").placeholder = real ? "u1… or zs…" : "utest1… or ztestsapling1…";
+  $("network-help").textContent = real
+    ? "This requests real ZEC. Your wallet controls approval. No funds move here."
+    : "Review it in a testnet wallet.";
   const match = $("source").value.match(/\bpay\s+recipient\s+(\S*)\s+ZEC;/);
   $("amount").disabled = !match;
   if (document.activeElement !== $("amount")) $("amount").value = match?.[1] || "";
@@ -378,7 +402,7 @@ function select(next) {
     view === "verify" ? "statement.zko" : "payment.zko";
   $("tools").hidden = view === "verify";
   $("open").hidden = view !== "prove";
-  $("engine").textContent = view === "invoice" ? "ZIP 321 · testnet" : "Halo 2";
+  $("engine").textContent = view === "invoice" ? "ZIP 321 · " + paymentNetwork() : "Halo 2";
   $("source").value = sources[key()];
   $("source").placeholder =
     view === "verify" ? "Load a proof to inspect its program." : "";
@@ -563,7 +587,6 @@ async function execute(action) {
     if (action === "invoice") payload.recipient = $("recipient").value;
     if (action === "verify") {
       if (!bundle) throw Error("Load a proof file first.");
-      lab?.checkTrusted();
       Object.assign(payload, {
         proof: bundle.proof,
         version: bundle.version,
@@ -571,14 +594,15 @@ async function execute(action) {
         result: $("result").valueAsNumber,
       });
     }
-    const data = await request(action, payload);
+    const strict = action === "verify" && lab?.policyRequest(payload);
+    const data = strict ? await request("verify-policy", strict) : await request(action === "invoice" ? invoiceAction() : action, payload);
     if (id !== revision) return;
     lab?.result(action, data);
     if (action === "run" || action === "prove") {
       $("answer-line").textContent = "Public result " + data.result + explainResult(data.result);
       $("answer-line").hidden = false;
     }
-    lab?.log(action, start, data.valid === false ? "Rejected" : "Completed");
+    lab?.log(strict ? "Policy" : action, start, data.valid === false || data.accepted === false ? "Rejected" : "Completed");
     $("elapsed").textContent = (performance.now() - start).toFixed(1) + " ms";
     if (action === "wasm") {
       download(
@@ -626,15 +650,20 @@ async function execute(action) {
         loadProof(data);
       };
       $("links").append(verify);
+    } else if (strict) {
+      $("status").textContent = data.accepted
+        ? "Policy matched · Program, public inputs and result " + payload.result + " verified."
+        : "Policy rejected · Check proof, version, source, public inputs and expected result.";
     } else if (action === "verify") {
       $("status").textContent = data.valid
-        ? "Proof verified · Public result " + payload.result
+        ? "Proof verified · Public result " + payload.result + " · No application policy checked."
         : "Verification failed. Check the program, result and proof.";
     } else {
       $("status").textContent = data.uri;
-      link("Open in wallet ↗", data.uri);
+      const network = paymentNetwork();
+      link("Open in " + network + " wallet ↗", data.uri);
       const invoice = document.implementation.createHTMLDocument(
-        "zkOrchid · Testnet invoice",
+        "zkOrchid · " + network + " invoice",
       );
       const meta = invoice.createElement("meta");
       meta.name = "viewport";
@@ -644,13 +673,13 @@ async function execute(action) {
         "margin:10vh auto;padding:24px;max-width:620px;background:#f7f7f7;color:#272529;font:18px/1.6 system-ui;overflow-wrap:anywhere";
       const payment = invoice.createElement("a");
       payment.href = data.uri;
-      payment.textContent = "Open in a Zcash testnet wallet ↗";
+      payment.textContent = "Open in a Zcash " + network + " wallet ↗";
       payment.style.color = "#9e1267";
       const heading = invoice.createElement("h1");
       heading.textContent =
         new URL(data.uri).searchParams.get("amount") + " ZEC";
       invoice.body.append(
-        "zkOrchid / Shielded testnet invoice",
+        "zkOrchid / Shielded " + network + " invoice",
         heading,
         payment,
         invoice.createElement("hr"),
@@ -661,7 +690,7 @@ async function execute(action) {
           type: "text/html",
         }),
       );
-      link("Download invoice", url).download = "zkorchid-invoice.html";
+      link("Download invoice", url).download = "zkorchid-" + network + "-invoice.html";
     }
   } catch (e) {
     if (id === revision) {
@@ -707,7 +736,7 @@ function showThreshold(source) {
 }
 
 Promise.all(
-  ["threshold", "clamp", "basket"].map(async (name) => {
+  ["threshold", "clamp", "basket", "split"].map(async (name) => {
     const r = await fetch("/" + name + ".zko");
     if (!r.ok) throw Error();
     sources[name] = (await r.text()).trim();
@@ -719,7 +748,7 @@ Promise.all(
     lab?.examples();
     const params = new URLSearchParams(location.search);
     const pick = params.get("program");
-    if (["product", "clamp", "limits", "basket"].includes(pick))
+    if (starterNames.includes(pick))
       $("program").value = pick;
     const mode = params.get("view");
     if (view === "prove")

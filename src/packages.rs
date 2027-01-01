@@ -20,7 +20,7 @@ fn digest(source: &str) -> String {
         .to_string()
 }
 pub fn registry() -> Value {
-    Value::Array(MODULES.iter().map(|(name,source)|json!({"name":name,"version":env!("CARGO_PKG_VERSION"),"blake2b":digest(source),"source":source})).collect())
+    Value::Array(MODULES.iter().map(|(name,source)|json!({"name":name,"version":"0.3.1","blake2b":digest(source),"source":source})).collect())
 }
 pub fn read_module(file: &Path, name: &str) -> Result<String, String> {
     checked(name)?;

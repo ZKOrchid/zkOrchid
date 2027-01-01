@@ -3,6 +3,7 @@
 Use a fresh output directory. Its vercel.json selects public/ as the static root.
 """
 
+import hashlib
 import json
 import re
 import sys
@@ -19,18 +20,18 @@ ARCHIVES = (
     "zkorchid-0.3.1.vsix", "zkorchid-sdk.zip", "zkorchid-source.zip",
 )
 REDIRECTS = {"/downloads/" + name: RELEASE + name for name in ARCHIVES}
-PAGES = ("/", "/docs", "/playground", "/tools", "/packages", "/downloads", "/verification")
+PAGES = ("/", "/docs", "/playground", "/tools", "/packages", "/downloads", "/verification", "/mainnet")
 ALIASES = {"/guide": "/docs", "/install": "/downloads"}
 HTML = PAGES + tuple(ALIASES)
 MANIFEST = "/downloads/SHA256SUMS"
 ASSETS = {
     "text/plain": (
-        "/llms", "/llms.txt", "/sdk", "/spec", "/security", "/packages/payments",
-        "/packages/ranges", "/invoice.zko", "/threshold.zko", "/clamp.zko", "/basket.zko",
+        "/llms", "/llms.txt", "/sdk", "/spec", "/security", "/packages/payments", "/mainnet.zko", "/mainnet.json.sig",
+        "/packages/ranges", "/invoice.zko", "/threshold.zko", "/clamp.zko", "/basket.zko", "/split.zko",
     ),
     "text/javascript": ("/app.js", "/lab.js", "/qrcode.js", "/worker.js", "/hints.js", "/docs.js", "/verify.js", "/runtime/zkorchid.js"),
     "text/css": ("/style.css",),
-    "application/json": ("/registry", "/threshold.json", "/basket.json"),
+    "application/json": ("/registry", "/threshold.json", "/basket.json", "/split.json", "/mainnet.json"),
     "application/wasm": ("/runtime/zkorchid_bg.wasm",),
     "application/octet-stream": (MANIFEST,),
     "image/svg+xml": tuple(f"/diagrams/{name}.svg" for name in (
@@ -87,11 +88,19 @@ def check_link(value, navigation=False):
     url = urlsplit(urljoin(SITE + "/", value))
     if navigation and url.scheme == "https" and url.netloc == "github.com":
         return
+    if navigation and re.fullmatch(r"https://zecblock\.com/(tx/[a-f0-9]{64}|block/[0-9]+)", value):
+        return
     if f"{url.scheme}://{url.netloc}" != SITE or url.path not in ROUTES:
         sys.exit("Page references a missing local route or external asset. Check the local release build.")
 
 
 def check(data):
+    report = json.loads(data["/mainnet.json"])
+    if hashlib.sha256(data["/mainnet.zko"]).hexdigest() != report["invoice"]["source_sha256"]:
+        sys.exit("Invoice source differs from the mainnet report.")
+    for target in (f'tx/{report["transaction_id"]}', f'block/{report["mined_height"]}'):
+        if f'href="https://zecblock.com/{target}"'.encode() not in data["/mainnet"]:
+            sys.exit("Explorer link differs from the mainnet report.")
     for path in HTML:
         html = data[path].decode()
         Links().feed(html)

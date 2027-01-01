@@ -1,0 +1,14 @@
+const LINES: u8 = 3;
+private costs: [u32; LINES];
+public people: u8;
+public cap: ZEC;
+
+assert_neq(people, 0);
+let mut total = 0;
+for i in 0..LINES {
+    total = total + costs[i];
+}
+let share = total / people;
+let leftover = total % people;
+assert_eq(share * people + leftover, total);
+reveal min(share, cap);

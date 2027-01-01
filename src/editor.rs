@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const WORDS: &str = "private public let mut fn return assert reveal bool u8 u16 u32 u52 true false min max select zats zec invoice testnet pay recipient ZEC ShieldedAddress for in struct enum import";
+const WORDS: &str = "private public const let mut fn return assert assert_eq assert_neq reveal bool u8 u16 u32 u52 true false min max select zats zec invoice testnet mainnet pay recipient ZEC ShieldedAddress for in struct enum import";
 const TYPES: &str = "bool u8 u16 u32 u52 ZEC ShieldedAddress";
 fn member(set: &str, s: &str) -> bool {
     set.split_whitespace().any(|x| x == s)
@@ -96,7 +96,13 @@ impl<'a> Doc<'a> {
                         || variant
                         || matches!(
                             prev,
-                            "fn" | "enum" | "struct" | "private" | "public" | "mut" | "for"
+                            "fn" | "enum"
+                                | "struct"
+                                | "private"
+                                | "public"
+                                | "const"
+                                | "mut"
+                                | "for"
                         )
                         || (prev == "let" && s != "mut");
                     let kind = if comment {
@@ -230,6 +236,9 @@ pub fn request(method: &str, args: &Value, text: &str, uri: &str) -> Option<Valu
                 "private"=>"Provided by the prover. Omitted from the public input list.",
                 "public"=>"Included in every proof bundle and checked by the verifier.",
                 "assert"=>"Require a true condition. A false assertion prevents proving.",
+                "assert_eq"=>"Require two expressions to be equal.",
+                "assert_neq"=>"Require two expressions to differ.",
+                "const"=>"Evaluate a typed constant before compiling the circuit.",
                 "reveal"=>"Publish the result. Information about private inputs may be inferred.",
                 "ZEC"=>"Zatoshis, bounded by 21 million ZEC.",
                 "select"=>"select(condition, yes, no) evaluates both branches.",
@@ -331,7 +340,7 @@ pub fn request(method: &str, args: &Value, text: &str, uri: &str) -> Option<Valu
                 .next()
                 .unwrap_or("");
             let label = match name {
-                "min" | "max" => format!("{name}(left, right)"),
+                "min" | "max" | "assert_eq" | "assert_neq" => format!("{name}(left, right)"),
                 "select" => "select(condition, yes, no)".into(),
                 "zats" | "zec" | "assert" => format!("{name}(value)"),
                 _ => doc

@@ -11,7 +11,9 @@
   <a href="#contributing"><strong>Contribute</strong></a>
 </p>
 
-**zkOrchid is a domain-specific language for building shielded Zcash applications.** Write a rule in a `.zko` file, mark which inputs stay private and choose exactly what the program reveals. Generate a Halo 2 proof in your browser or from the CLI. Someone else can check the result with a copy of the program.
+**zkOrchid is a domain-specific language for private computation and shielded Zcash payment requests.** Write a rule in a `.zko` file, mark which inputs stay private and choose exactly what the program reveals. Generate a Halo 2 proof in your browser or from the CLI. Someone else can check the result with a copy of the program.
+
+The source tree targets **0.4.0-dev**. The published binaries and SDKs below are **0.3.1**. Build from source for the new language operators, policy checks and signed receipts.
 
 ## Prove a minimum without sharing the total
 
@@ -34,6 +36,7 @@ A valid proof of `0` means the rule evaluated to false. An application that requ
 | --- | --- | --- |
 | [`threshold.zko`](https://zkorchid.com/playground?program=threshold) | Whether price × count meets a minimum | Functions, assertions, unsigned integers |
 | [`basket.zko`](https://zkorchid.com/playground?program=basket) | Whether three amounts meet a minimum, when the basket is in the `Ready` state | Arrays, loops, structs, enums, imports |
+| [`split.zko`](examples/split.zko) | A capped share of three private costs in zatoshis | Constants, division, remainder, assertions |
 | [`product.zko`](https://zkorchid.com/playground?program=product) | The exact product of two private numbers | Arithmetic and disclosure |
 | [`clamp.zko`](https://zkorchid.com/playground?program=clamp) | The smaller of a private amount and a public limit | Bounds and exhaustive testing |
 | [`limits.zko`](https://zkorchid.com/playground?program=limits) | Whether a private age falls inside an inclusive range | Boolean expressions and comparisons |
@@ -81,9 +84,30 @@ echo '{"price":17,"count":23,"minimum":391}' | zkorchid prove checkout.zkoc > pr
 zkorchid verify proof.json main.zko
 ```
 
-The last command should print `{"valid":true}`. Check that the proof declares `{"minimum":391}` and result `1`. Raise the minimum to `392` and generate another proof. It still verifies, this time with result `0`.
+The last command checks the proof. A valid proof can carry a result of zero. In 0.4, it also prints the claimed public fields and result. When your application requires a specific statement, supply your own program and policy.
+
+```sh
+echo '{"public":{"minimum":391},"result":1}' > policy.json
+zkorchid verify-policy proof.json main.zko policy.json
+```
+
+Require exit status zero and `{"accepted":true}`. The check rejects a different program, a missing or extra public field, an unexpected answer or an invalid proof. Never take your expected policy or program from the person sending you the proof.
 
 The proof file includes the program and its comments, the public inputs, the result and the proof. Keep sensitive values out of source and shell history. Small domains or revealing outputs can still expose private information.
+
+## Split an expense in zatoshis
+
+The [expense program](examples/split.zko) divides 1,000,001 zatoshis among four people. Each share rounds down to 250,000 zatoshis. One zatoshi stays with the original payer as an unreimbursed cost. A public cap limits each request. Someone who knows the share and group size may infer a narrow range for the total.
+
+From the source checkout with the 0.4 CLI on your PATH, run the four cases, then prove the first one.
+
+```sh
+zkorchid test examples/split.zko examples/split.json
+echo '{"costs[0]":250000,"costs[1]":500000,"costs[2]":250001,"people":4,"cap":300000}' | zkorchid prove examples/split.zko > share.json
+zkorchid verify-policy share.json examples/split.zko examples/split-policy.json
+```
+
+For an issuer that owns the expense records, the [signed receipt workflow](sdk/README.md#signed-expense-receipts) ties the proof to a testnet payment request and a fresh challenge. The verifier supplies the issuer's trusted public key. Wallet approval remains separate.
 
 ## Build a shielded payment request
 
@@ -95,6 +119,8 @@ invoice testnet {
 ```
 
 Use [**Invoice** in the playground](https://zkorchid.com/playground?view=invoice) with a shielded-only testnet recipient to generate a [ZIP 321](https://zips.z.cash/zip-0321) request. The request shows its amount and destination. Check both in your wallet. The [Rust SDK](sdk/README.md#rust-wallet-adapter) can also prepare an unsigned PCZT from a synchronized wallet. The wallet controls approval, signing and broadcast.
+
+In the 0.4 build, the playground starts on testnet. Selecting **Mainnet** clears the amount and recipient. Enter both again for a real ZEC request. The CLI requires both `invoice mainnet` in the file and `zkorchid invoice-mainnet FILE`. The wallet adapter and issuer receipt flow stay on testnet. No command signs or broadcasts a payment.
 
 ## Inside the toolchain
 
@@ -121,6 +147,10 @@ The CLI and browser share one Rust compiler. The playground runs the WebAssembly
 The verifier should use a trusted copy of the program. Compare the public fields and result with the claim your application expects. See the [proof format](SPEC.md), [verification guide](https://zkorchid.com/verification#proofs) and [security scope](SECURITY.md).
 
 </details>
+
+## License
+
+The zkOrchid code is available under the [MIT License](LICENSE). You can fork it, modify it, distribute it and build commercial products on it. Keep the copyright and permission notice with copies and substantial portions. Third party components retain their respective licenses.
 
 ## Contributing
 

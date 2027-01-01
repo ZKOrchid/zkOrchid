@@ -34,7 +34,16 @@
         </table>
       </div>
       <div class="bench-row case-add">
-        <div class="expected-field"><label for="expected">Expected result</label><input id="expected" type="number" min="0" step="1" autocomplete="off" /></div>
+        <div class="expected-field">
+          <label for="expectation">Expect</label>
+          <select id="expectation">
+            <option value="result">Numeric result</option>
+            <option value="assertion">Failed assertion</option>
+            <option value="underflow">Negative subtraction</option>
+            <option value="division_by_zero">Division by zero</option>
+          </select>
+          <input id="expected" aria-label="Expected result" type="number" min="0" step="1" autocomplete="off" />
+        </div>
         <button id="add-case" aria-description="Record the current program inputs and the answer you expect.">＋ Add current inputs</button>
         <button id="clear-cases" aria-description="Remove all cases for this program from this tab.">Clear cases</button>
         <a href="/docs#tests" target="_blank" rel="noopener">Test format ↗</a>

@@ -8,7 +8,7 @@
         <button data-view="verify" aria-pressed="false" aria-description="Check a proof against the program, public inputs and claimed result.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>Verify
         </button>
-        <button data-view="invoice" aria-pressed="false" aria-description="Create a shielded Zcash testnet payment request for a wallet.">
+        <button data-view="invoice" aria-pressed="false" aria-description="Create a shielded Zcash payment request for a wallet.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 5h4"/></svg>Invoice
         </button>
       </div>
@@ -20,17 +20,18 @@
         <div id="chooser">
           <div class="program-select">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v2M3 19V9h18l-2 10z"/></svg>
-            <select aria-label="Choose a program" aria-describedby="program-detail" aria-description="Browse five starter programs and any files you open in this tab." id="program">
+            <select aria-label="Choose a program" aria-describedby="program-detail" aria-description="Browse six starter programs and any files you open in this tab." id="program">
               <optgroup label="Examples">
                 <option value="threshold" data-detail="Does price × count reach the public minimum?">threshold.zko</option>
                 <option value="basket" data-detail="Check three private amounts against a minimum when the basket is ready.">basket.zko</option>
+                <option value="split" data-detail="Divide three private costs among a group. Reveal the capped share in zatoshis, rounded down.">split.zko</option>
                 <option value="product" data-detail="Multiply two private numbers and reveal their exact product.">product.zko</option>
                 <option value="clamp" data-detail="Cap a private amount at a public limit and reveal the final charge.">clamp.zko</option>
                 <option value="limits" data-detail="Is a private age within the public range, including both ends?">limits.zko</option>
               </optgroup>
               <optgroup id="my-files" label="Your files" hidden></optgroup>
             </select>
-            <span>5 examples</span>
+            <span>6 examples</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </div>
           <p id="program-detail"></p>
@@ -100,16 +101,21 @@
         </div>
         <div id="invoice" hidden>
           <div class="caption">Payment request</div>
+          <label for="payment-network">Zcash network</label>
+          <select id="payment-network" autocomplete="off">
+            <option value="testnet">Testnet · Test coins</option>
+            <option value="mainnet">Mainnet · Real ZEC</option>
+          </select>
           <label>Amount in ZEC<input id="amount" type="text" inputmode="decimal" autocomplete="off" /></label>
           <label
-            >Shielded-only testnet address<input
+            ><span id="address-label">Shielded-only testnet address</span><input
               id="recipient"
               autocomplete="off"
               placeholder="utest1… or ztestsapling1…"
           /></label>
           <p>
             The request reveals its address and amount to anyone with the link.
-            Review it in a testnet wallet.
+            <span id="network-help">Review it in a testnet wallet.</span>
           </p>
         </div>
         <div id="answer-line" hidden></div>

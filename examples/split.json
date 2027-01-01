@@ -1,0 +1,6 @@
+[
+  {"inputs":{"costs[0]":250000,"costs[1]":500000,"costs[2]":250001,"people":4,"cap":300000},"result":250000},
+  {"inputs":{"costs[0]":250000,"costs[1]":500000,"costs[2]":250001,"people":4,"cap":200000},"result":200000},
+  {"inputs":{"costs[0]":1,"costs[1]":0,"costs[2]":0,"people":4,"cap":300000},"result":0},
+  {"inputs":{"costs[0]":250000,"costs[1]":500000,"costs[2]":250001,"people":0,"cap":300000},"should_fail":"assertion"}
+]

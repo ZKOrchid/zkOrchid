@@ -1,6 +1,6 @@
 {"scopeName":"source.zkorchid","patterns":[
 {"name":"comment.line.double-slash.zkorchid","match":"//.*$"},
-{"name":"keyword.control.zkorchid","match":"\\b(import|private|public|fn|struct|enum|return|let|mut|for|in|assert|reveal|invoice|testnet|pay)\\b"},
+{"name":"keyword.control.zkorchid","match":"\\b(import|private|public|const|fn|struct|enum|return|let|mut|for|in|assert|assert_eq|assert_neq|reveal|invoice|testnet|mainnet|pay)\\b"},
 {"name":"storage.type.zkorchid","match":"\\b(bool|u8|u16|u32|u52|ZEC|ShieldedAddress)\\b"},
 {"name":"constant.numeric.zkorchid","match":"\\b([0-9]+|true|false)\\b"},
 {"name":"entity.name.function.zkorchid","match":"[A-Za-z][A-Za-z_0-9]*(?=\\s*\\()"}]}

@@ -1,7 +1,8 @@
 [package]
 name = "zkorchid"
-version = "0.3.1"
+version = "0.4.0-dev"
 edition = "2024"
+license = "MIT"
 
 [lib]
 crate-type=["cdylib","rlib"]
@@ -19,8 +20,12 @@ blake2b_simd = "1"
 
 wasm-encoder = { version="0.264", default-features=false, features=["std"] }
 
+[build-dependencies]
+halo2_proofs = { version="0.3", default-features=false }
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tiny_http = "0.12"
+halo2_proofs = { version="0.3", default-features=false, features=["multicore"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.130"

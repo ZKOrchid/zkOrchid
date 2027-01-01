@@ -21,29 +21,31 @@ function markChapter() {
     ),
   );
 }
-window.addEventListener("scroll", markChapter, { passive: true });
-markChapter();
 const search = document.querySelector("#find");
-search.oninput = () => {
-  const words = search.value.trim().toLowerCase().split(/\s+/);
-  sections.forEach(
-    ({ link, text }) => (link.hidden = !words.every((w) => text.includes(w))),
-  );
-  document.querySelector("#empty").hidden = chapters.some((a) => !a.hidden);
-};
-search.onkeydown = (event) => {
-  if (event.key === "Enter") chapters.find((a) => !a.hidden)?.click();
-  if (event.key === "Escape") {
-    search.value = "";
-    search.oninput();
-  }
-};
+if (search) {
+  window.addEventListener("scroll", markChapter, { passive: true });
+  markChapter();
+  search.oninput = () => {
+    const words = search.value.trim().toLowerCase().split(/\s+/);
+    sections.forEach(
+      ({ link, text }) => (link.hidden = !words.every((w) => text.includes(w))),
+    );
+    document.querySelector("#empty").hidden = chapters.some((a) => !a.hidden);
+  };
+  search.onkeydown = (event) => {
+    if (event.key === "Enter") chapters.find((a) => !a.hidden)?.click();
+    if (event.key === "Escape") {
+      search.value = "";
+      search.oninput();
+    }
+  };
+}
 for (const pre of document.querySelectorAll(".reference pre")) {
   const bar = document.createElement("div");
   bar.className = "codebar";
   const copy = document.createElement("button");
   copy.textContent = "Copy";
-  copy.setAttribute("aria-description", "Copy this code block to your clipboard.");
+  copy.setAttribute("aria-description", `Copy ${pre.dataset.label || "this code block"} to your clipboard.`);
   copy.onclick = async () => {
     try {
       if (navigator.clipboard)
@@ -64,7 +66,7 @@ for (const pre of document.querySelectorAll(".reference pre")) {
     setTimeout(() => (copy.textContent = "Copy"), 1800);
   };
   bar.append(
-    "zkOrchid / " +
+    pre.dataset.label || "zkOrchid / " +
       pre
         .closest("article")
         .querySelector(".eyebrow")

@@ -3,6 +3,33 @@ const THRESHOLD: &str = include_str!("../examples/threshold.zko");
 const CAP: &str = include_str!("../examples/clamp.zko");
 
 #[test]
+fn repeated_proofs_use_fresh_randomness_and_current_inputs() {
+    let make = |n| {
+        run(
+            "prove",
+            &json!({"source":"private n:u8; reveal n+1;", "n":n}),
+        )
+        .unwrap()
+    };
+    let first = make(10);
+    let another = make(10);
+    assert_ne!(first["proof"], another["proof"]);
+    let changed = make(20);
+    assert_eq!(changed["result"], 21);
+    let other = run(
+        "prove",
+        &json!({"source":"private n:u8; reveal n*2;", "n":10}),
+    )
+    .unwrap();
+    for proof in [&other, &first, &another, &changed] {
+        assert_eq!(run("verify", proof).unwrap()["valid"], true);
+    }
+    let mut wrong = first;
+    wrong["result"] = changed["result"].clone();
+    assert_eq!(run("verify", &wrong).unwrap()["valid"], false);
+}
+
+#[test]
 fn statement_binds_to_names_and_public_values() {
     let mut args = json!({"source":THRESHOLD,"inputs":{"price":17,"count":23,"minimum":391}});
     let mut proof = run("prove", &args).unwrap();
@@ -53,7 +80,7 @@ fn boolean_and_unsigned_boundaries() {
         "reveal 9007199254740992;",
         "assert(2); reveal 1;",
         "reveal true && 4;",
-        "reveal 16 / 2;",
+        "reveal 16 / 0;",
         "reveal 1 ☃;",
         "reveal x(1);",
         "fn f(x: u8){return f(x);} reveal f(0);",
@@ -113,13 +140,44 @@ fn arithmetic() {
     v["proof"] = json!(STANDARD.encode(proof));
     assert!(!valid(&v));
     assert!(run("prove", &json!({"source":source,"x":65536,"y":7})).is_err());
-    assert!(Program::compile(&source.replace('*', "/")).is_err());
+    assert!(Program::compile(&source.replace('*', "^")).is_err());
 }
 #[test]
 fn payments() {
+    let invoice = |source: &str, addr: &str| super::invoice(source, addr, Network::TestNetwork);
     let addr =
         "ztestsapling1qqqqqqqqqqqqqqqqqqcguyvaw2vjk4sdyeg0lc970u659lvhqq7t0np6hlup5lusxle75ss7jnk";
     let source = "invoice testnet { pay recipient 0.00000001 ZEC; }";
+    let main = source.replace("testnet", "mainnet");
+    let recipient = Address::decode(&Network::TestNetwork, addr)
+        .unwrap()
+        .encode(&Network::MainNetwork);
+    let req = json!({"source":main,"recipient":recipient});
+    let issued = run("invoice-mainnet", &req).unwrap();
+    let parsed = TransactionRequest::from_uri(issued["uri"].as_str().unwrap()).unwrap();
+    assert_eq!(parsed.payments()[&0].amount().unwrap().into_u64(), 1);
+    assert!(
+        issued["uri"]
+            .as_str()
+            .unwrap()
+            .starts_with(&format!("zcash:{recipient}?"))
+    );
+    assert!(run("invoice", &req).is_err());
+    assert!(run("invoice-mainnet", &json!({"source":main,"recipient":addr})).is_err());
+    assert!(
+        run(
+            "invoice-mainnet",
+            &json!({"source":source,"recipient":recipient})
+        )
+        .is_err()
+    );
+    assert!(testnet_payment(&main, &recipient).is_err());
+    assert!(
+        run("fmt", &req).unwrap()["source"]
+            .as_str()
+            .unwrap()
+            .contains("invoice mainnet")
+    );
     let uri = invoice(source, addr).unwrap();
     assert_eq!(
         TransactionRequest::from_uri(&uri).unwrap().payments()[&0]
@@ -165,7 +223,7 @@ fn basket_constraints_and_bounds() {
     for s in [
         "private a:[u8;2];reveal a[2];",
         "private a:[u8;0];reveal 1;",
-        "for i in 0..17 {} reveal 0;",
+        "for i in 0..33 {} reveal 0;",
         "let a=1; a=3; reveal a;",
         "import ../oops;\nreveal 1;",
     ] {
@@ -191,8 +249,9 @@ fn analysis_and_lowering() {
             .contains("directly")
     );
     assert_eq!(
-        invoice_amount(include_str!("../examples/invoice.zko"))
+        invoice_spec(include_str!("../examples/invoice.zko"))
             .unwrap()
+            .1
             .into_u64(),
         25_000_000
     )
@@ -210,4 +269,186 @@ fn earlier_proofs_still_verify_only_in_their_original_domain() {
         proof["version"] = json!(4);
         assert_eq!(run("verify", &proof).unwrap()["valid"], false);
     }
+}
+
+const SPLIT: &str = include_str!("../examples/split.zko");
+
+#[test]
+fn split_receipt_requires_the_exact_policy() {
+    let cases: Value = serde_json::from_str(include_str!("../examples/split.json")).unwrap();
+    let policy: Value =
+        serde_json::from_str(include_str!("../examples/split-policy.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        assert_eq!(
+            run("test-case", &json!({"source":SPLIT,"case":case})).unwrap()["passed"],
+            true
+        );
+    }
+    let bundle = run(
+        "prove",
+        &json!({"source":SPLIT,"inputs":cases[0]["inputs"]}),
+    )
+    .unwrap();
+    assert!(verify_policy(&bundle, SPLIT, &policy).unwrap());
+    assert!(!verify_policy(&bundle, "reveal 250000;", &policy).unwrap());
+    for mismatch in [
+        json!({"public":{"people":4},"result":250000}),
+        json!({"public":{"people":5,"cap":300000},"result":250000}),
+        json!({"public":{"people":4,"cap":300000},"result":0}),
+    ] {
+        assert!(!verify_policy(&bundle, SPLIT, &mismatch).unwrap());
+    }
+    assert!(verify_policy(&bundle, SPLIT, &json!({"result":250000})).is_err());
+    let mut bad = bundle;
+    bad["proof"] = json!("AAAA");
+    assert!(!verify_policy(&bad, SPLIT, &policy).unwrap());
+    let no = run(
+        "prove",
+        &json!({"source":THRESHOLD,"inputs":{"price":17,"count":23,"minimum":392}}),
+    )
+    .unwrap();
+    let checked = run("verify", &no).unwrap();
+    assert_eq!(checked["valid"], true);
+    assert_eq!(checked["result"], 0);
+    assert!(
+        !verify_policy(
+            &no,
+            THRESHOLD,
+            &json!({"public":{"minimum":392},"result":1})
+        )
+        .unwrap()
+    );
+    assert!(
+        verify_policy(
+            &no,
+            THRESHOLD,
+            &json!({"public":{"minimum":392},"result":0})
+        )
+        .unwrap()
+    );
+    let old: Value = serde_json::from_str(include_str!("../tests/proofs/v3.json")).unwrap();
+    assert!(
+        !verify_policy(
+            &old,
+            THRESHOLD,
+            &json!({"public":old["public"],"result":old["result"]})
+        )
+        .unwrap()
+    );
+}
+
+#[test]
+fn integer_division_and_remainder_agree_with_rust() {
+    let src = "fn div(x:u8,y:u8){return x/y;} private a:u8; public b:u8; reveal div(a,b)*256+a%b;";
+    let mut program = Program::compile(src).unwrap();
+    program.optimize();
+    for a in 0u64..=255 {
+        for b in 1u64..=255 {
+            let values = program.eval(&[a, b]).unwrap();
+            assert_eq!(values[program.output], (a / b) * 256 + a % b);
+        }
+        assert!(program.eval(&[a, 0]).is_err());
+    }
+    for (source, expected) in [
+        (src, (255 / 13) * 256 + 255 % 13),
+        ("private a:u8;public b:u8; reveal a/b*b+a%b;", 255),
+        ("reveal 9007199254740991 / 9007199254740991;", 1),
+        ("reveal 9007199254740991 % 2;", 1),
+        ("reveal 0 / 1;", 0),
+        (
+            "const RATE:u16 = 2*5; fn fee(n:u16){ return n/RATE; } reveal fee(125);",
+            12,
+        ),
+    ] {
+        let proof = run("prove", &json!({"source":source,"inputs":{"a":255,"b":13}})).unwrap();
+        assert_eq!(proof["result"], expected);
+        assert_eq!(run("verify", &proof).unwrap()["valid"], true);
+    }
+    for invalid in [
+        "const N:u8=256; reveal N;",
+        "const N:u8=price; private price:u8; reveal N;",
+        "const N:u8=1; private N:u8; reveal N;",
+        "assert_eq(1,2);reveal 0;",
+        "assert_neq(2,2);reveal 0;",
+        "const N:u8=0; reveal 1%N;",
+    ] {
+        assert!(run("prove", &json!({"source":invalid})).is_err());
+    }
+    let fmt = lang::format_source(SPLIT).unwrap();
+    assert_eq!(lang::format_source(&fmt).unwrap(), fmt);
+    assert_eq!(
+        Program::compile(&fmt).unwrap().ops,
+        Program::compile(SPLIT).unwrap().ops
+    );
+}
+
+#[test]
+fn failing_tests_must_fail_for_the_requested_reason() {
+    let test = |source: &str, case: Value| run("test-case", &json!({"source":source,"case":case}));
+    let fail = json!({"inputs":{"n":0},"should_fail":"division_by_zero"});
+    assert_eq!(
+        test("private n:u8; reveal 42/n;", fail.clone()).unwrap()["passed"],
+        true
+    );
+    assert_eq!(
+        test("private n:u8; reveal n-1;", fail.clone()).unwrap()["passed"],
+        false
+    );
+    assert_eq!(
+        test("private n:u8; reveal n;", fail.clone()).unwrap()["passed"],
+        false
+    );
+    assert!(test("private n:u8; reveal bad;", fail.clone()).is_err());
+    assert!(test("private a:u8; reveal 1/a;", fail).is_err());
+    assert!(
+        test(
+            "reveal 0;",
+            json!({"inputs":{},"result":0,"should_fail":"assertion"})
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn larger_programs_stay_bounded_and_disclosures_are_reported() {
+    let source = "const N:u8=32; private values:[u52;N]; let mut total=0; for i in 0..N { total=max(total,values[i]); } reveal total;";
+    assert!(Program::compile(source).is_err());
+    let source = "const N:u8=32; private values:[u32;N]; let mut total=0; for i in 0..N { total=total+values[i]; } reveal total;";
+    let mut inputs = json!({});
+    for n in 0..32 {
+        inputs[format!("values[{n}]")] = json!(n);
+    }
+    let report = run("check", &json!({"source":source})).unwrap();
+    assert_eq!(report["domain"], 2048);
+    assert_eq!(report["warnings"], json!([]));
+    let proof = run("prove", &json!({"source":source,"inputs":inputs})).unwrap();
+    assert_eq!(proof["result"], 496);
+    assert_eq!(run("verify", &proof).unwrap()["valid"], true);
+    for expr in ["price+1", "(price*3)-1", "offset+price", "500-price"] {
+        let source = format!("private price:u32; public offset:u8; reveal {expr};");
+        let report = run("check", &json!({"source":source})).unwrap();
+        assert!(
+            report["warnings"][0]
+                .as_str()
+                .unwrap()
+                .contains("recover price")
+        );
+    }
+    let unused = run(
+        "check",
+        &json!({"source":"private x:u32; public y:u32; reveal y;"}),
+    )
+    .unwrap();
+    assert!(
+        unused["warnings"][0]
+            .as_str()
+            .unwrap()
+            .contains("x does not contribute")
+    );
+    let checked = run(
+        "check",
+        &json!({"source":"private x:u32; public y:u32; assert(x>=y);reveal 1;"}),
+    )
+    .unwrap();
+    assert_eq!(checked["warnings"], json!([]));
 }

@@ -7,6 +7,9 @@ z=Client(str(binary))
 source=Path('examples/threshold.zko').read_text()
 proof=z.prove(source,price=12,count=4,minimum=48)
 assert z.verify(proof,source) and proof['result']==1
+assert z.verify_policy(proof, source, {"public":{"minimum":48},"result":1})
+assert not z.verify_policy(proof, source, {"public":{"minimum":47},"result":1})
+assert not z.verify_policy(proof, source, {"public":{"minimum":48},"result":0})
 proof['result']=0
 assert not z.verify(proof,source)
 with tempfile.TemporaryDirectory(dir='target') as temp:
@@ -17,6 +20,11 @@ with tempfile.TemporaryDirectory(dir='target') as temp:
     cli('new','checkout')
     cli('test','checkout/main.zko','checkout/tests.json')
     root=Path(temp)
+    (root/'claim.json').write_text(json.dumps(z.prove(source, price=17, count=23, minimum=392)))
+    (root/'policy.json').write_text('{"public":{"minimum":392},"result":1}')
+    assert not json.loads(cli('verify-policy','claim.json','checkout/main.zko','policy.json',success=False))['accepted']
+    (root/'policy.json').write_text('{"public":{"minimum":392},"result":0}')
+    assert json.loads(cli('verify-policy','claim.json','checkout/main.zko','policy.json'))['accepted']
     (root/'math.zko').write_text('fn twice(x:u16){return x*2;}')
     packed=cli('pack','fees','1.0.0','math.zko')
     (root/'fees.json').write_text(packed)

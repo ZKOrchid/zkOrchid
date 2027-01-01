@@ -20,6 +20,7 @@ fn editor_reports_and_clears_errors() {
         json!({"method":"textDocument/didChange","params":{"textDocument":doc,"contentChanges":[{"text":"reveal 2+3;"}]}}),
         json!({"id":2,"method":"textDocument/formatting","params":{"textDocument":doc}}),
         json!({"id":3,"method":"textDocument/completion","params":{"textDocument":doc}}),
+        json!({"method":"textDocument/didChange","params":{"textDocument":doc,"contentChanges":[{"text":"const FEE:u8=1;\nprivate price:u32;\nreveal price+FEE;"}]}}),
         json!({"id":4,"method":"shutdown"}),
         json!({"method":"exit"}),
     ] {
@@ -35,6 +36,10 @@ fn editor_reports_and_clears_errors() {
         "\"diagnostics\":[]",
         "reveal 2 + 3;",
         "\"label\":\"private\"",
+        "\"label\":\"assert_eq\"",
+        "\"label\":\"assert_neq\"",
+        "\"label\":\"const\"",
+        "recover price",
     ] {
         assert!(s.contains(expected));
     }

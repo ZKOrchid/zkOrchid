@@ -1,0 +1,4 @@
+invoice mainnet {
+    recipient: ShieldedAddress;
+    pay recipient 0.005 ZEC;
+}

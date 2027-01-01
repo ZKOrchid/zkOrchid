@@ -85,8 +85,8 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
     };
     let (title, description, content) = match canonical {
         "/" => (
-            "zkOrchid — A language for shielded Zcash applications",
-            "Write private logic for Zcash. Generate zero-knowledge proofs in your browser and let anyone verify the result without seeing your private inputs.",
+            "zkOrchid · Private computation for Zcash developers",
+            "Write private rules, verify Halo 2 proofs locally and prepare shielded Zcash payment requests.",
             release_page(include_str!("../web/home.html")),
         ),
         "/docs" => (
@@ -96,7 +96,7 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
         ),
         "/playground" => (
             "Proof playground · zkOrchid",
-            "Run zkOrchid code, generate a Halo 2 proof and verify it in your browser. Try a shielded Zcash payment request on testnet.",
+            "Run zkOrchid code, generate a Halo 2 proof and verify it in your browser. Create a shielded Zcash payment request.",
             include_str!("../web/playground.html").to_owned(),
         ),
         "/tools" => (
@@ -113,6 +113,14 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
             "Downloads · zkOrchid",
             "Get the zkOrchid compiler for Windows, Linux or macOS, plus the VS Code extension, developer SDKs and complete source code.",
             release_page(include_str!("../web/install.html")),
+        ),
+        "/mainnet" => (
+            "A shielded payment on Zcash mainnet · zkOrchid",
+            "Follow a 0.005 ZEC self-payment from a zkOrchid invoice to Zcash block 3,738,104. Check the transaction, invoice source and signed report.",
+            include_str!("../web/mainnet.html").replace(
+                "{{invoice}}",
+                include_str!("../examples/mainnet.zko").trim_end(),
+            ),
         ),
         "/verification" => (
             "Verify downloads and proofs · zkOrchid",
@@ -132,6 +140,9 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                     include_bytes!("../sdk/README.md"),
                 ),
                 "/invoice.zko" => ("text/plain", include_bytes!("../examples/invoice.zko")),
+                "/mainnet.zko" => ("text/plain", include_bytes!("../examples/mainnet.zko")),
+                "/mainnet.json" => ("application/json", include_bytes!("../web/mainnet.json")),
+                "/mainnet.json.sig" => ("text/plain", include_bytes!("../web/mainnet.json.sig")),
                 "/qrcode.js" => ("text/javascript", include_bytes!("../web/qrcode.js")),
                 "/hints.js" => ("text/javascript", include_bytes!("../web/hints.js")),
                 "/lab.js" => ("text/javascript", include_bytes!("../web/lab.js")),
@@ -147,6 +158,8 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
                 "/threshold.zko" => ("text/plain", include_bytes!("../examples/threshold.zko")),
                 "/clamp.zko" => ("text/plain", include_bytes!("../examples/clamp.zko")),
                 "/basket.zko" => ("text/plain", include_bytes!("../examples/basket.zko")),
+                "/split.zko" => ("text/plain", include_bytes!("../examples/split.zko")),
+                "/split.json" => ("application/json", include_bytes!("../examples/split.json")),
                 "/diagrams/01-disclosure.svg" => (
                     "image/svg+xml",
                     include_bytes!("../docs/diagrams/01-disclosure.svg"),
@@ -223,7 +236,7 @@ pub fn get(path: &str, origin: &str) -> Option<(&'static str, Vec<u8>)> {
         r#"<script defer src="/app.js"></script>"#
     } else if path == "/verification" {
         r#"<script type="module" src="/verify.js"></script>"#
-    } else if canonical == "/docs" {
+    } else if matches!(canonical, "/docs" | "/mainnet") {
         r#"<script defer src="/docs.js"></script>"#
     } else {
         ""
@@ -312,7 +325,7 @@ mod tests {
             assert!(html.contains("github.com/ZKOrchid/zkOrchid/blob/main/README.md#install"));
             assert!(html.contains(r#"src="/hints.js""#));
             if path != "/downloads" {
-                assert_eq!(html.matches("data-detail=").count(), 5);
+                assert_eq!(html.matches("data-detail=").count(), 6);
                 assert!(html.contains("Open file"));
                 assert!(html.contains("Build .zkoc"));
             }
@@ -323,7 +336,7 @@ mod tests {
         for path in ["/lab.js", "/qrcode.js", "/hints.js"] {
             assert_eq!(get(path, host).unwrap().0, "text/javascript");
         }
-        for path in ["/threshold.json", "/basket.json"] {
+        for path in ["/threshold.json", "/basket.json", "/split.json"] {
             let (mime, bytes) = get(path, host).unwrap();
             assert_eq!(mime, "application/json");
             let cases: Vec<serde_json::Value> = serde_json::from_slice(&bytes).unwrap();

@@ -1,0 +1,30 @@
+{
+  "type": "zkOrchid shielded self-payment",
+  "network": "zcash-mainnet",
+  "transaction_id": "70f708ddd5a909f4e85fbf9a2bfc10d37e24bd70bab3c5a4b8d0e92a72619ebf",
+  "mined_height": 3738104,
+  "block_hash": "00000000004ef0249b54d68ec4df25746b824d30ee0c8be844a4aae0adfebfea",
+  "block_time_utc": "2027-01-01T12:17:05Z",
+  "fee_zatoshis": 2000,
+  "serialized_transaction_sha256": "1ef689c40e7d8e4f7a64e209a2f12eb865adda9390361365cf80a67afa178c49",
+  "explorer": {
+    "transaction": "https://zecblock.com/tx/70f708ddd5a909f4e85fbf9a2bfc10d37e24bd70bab3c5a4b8d0e92a72619ebf",
+    "block": "https://zecblock.com/block/3738104"
+  },
+  "invoice": {
+    "tool": "zkorchid 0.4.0-dev",
+    "format": "ZIP 321",
+    "amount_zatoshis": 500000,
+    "source": "https://zkorchid.com/mainnet.zko",
+    "source_sha256": "85def21a4c10951f9d9558c242336373dd90afa9b4cb9469278d05d316658ce4",
+    "source_and_compiled_requests_matched": true
+  },
+  "wallet_observations": {
+    "received_zatoshis": 500000,
+    "same_account": true,
+    "receiver_matched": true,
+    "change_matched": true,
+    "mined_bytes_matched": true
+  },
+  "scope": "The explorer shows transaction inclusion. zkOrchid created the request. A separate wallet signed and submitted the payment. The amount and recipient match are reported by the wallet and cannot be read from the public transaction."
+}

@@ -2,7 +2,7 @@ use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{fs, io::Write, path::Path};
 
-const HELP: &str = "zkOrchid 0.3 · Zcash application language
+const HELP: &str = "zkOrchid 0.4 · Zcash application language
   zkorchid [--tailscale]             Start the playground
   zkorchid new DIR                   Create a project
   zkorchid check PROGRAM             Check types and circuit size
@@ -17,15 +17,26 @@ const HELP: &str = "zkOrchid 0.3 · Zcash application language
   zkorchid build PROGRAM             Emit a portable .zkoc circuit to stdout
   zkorchid run PROGRAM               Evaluate inputs from stdin as JSON
   zkorchid prove PROGRAM             Read JSON inputs and emit a proof bundle
-  zkorchid verify [BUNDLE] [PROGRAM] Check a proof, optionally pinning its source
+  zkorchid verify [BUNDLE] [PROGRAM] Inspect proof validity and the claimed result
+  zkorchid verify-policy BUNDLE PROGRAM POLICY.json
+                                     Require a trusted program, public inputs and result
   zkorchid test PROGRAM CASES        Run JSON test cases
-  zkorchid invoice PROGRAM           Read a JSON recipient and emit a ZIP 321 URI
+  zkorchid invoice PROGRAM           Create a testnet ZIP 321 request for a JSON recipient
+  zkorchid invoice-mainnet PROGRAM  Create a mainnet request only (no signing)
 
 PROGRAM accepts .zko source or .zkoc compiled JSON. With no files, commands
 read a JSON request containing source and inputs from stdin.";
 
 fn read_json(input: impl Read) -> Result<Value, String> {
-    serde_json::from_reader(input.take(65536))
+    let mut bytes = Vec::new();
+    input
+        .take(65537)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() > 65536 {
+        return Err("JSON exceeds 64 KiB.".into());
+    }
+    serde_json::from_slice(&bytes)
         .map_err(|e| format!("Invalid JSON at {}:{}.", e.line(), e.column()))
 }
 
@@ -107,14 +118,19 @@ pub fn command(
                 .filter(|xs| !xs.is_empty())
                 .ok_or("Expected an array of test cases.")?;
             for (i, case) in cases.iter().enumerate() {
-                let actual = run("run", &json!({"source":source,"inputs":case["inputs"]}))
+                let actual = run("test-case", &json!({"source":source,"case":case}))
                     .map_err(|e| format!("Case {}: {e}", i + 1))?;
-                if actual["result"] != case["result"] {
-                    return Err(format!("Case {} failed.", i + 1).into());
+                if actual["passed"] != true {
+                    return Err(
+                        format!("Case {} failed. Observed {}.", i + 1, actual["actual"]).into(),
+                    );
                 }
             }
             println!("{} tests passed", cases.len());
             return Ok(());
+        }
+        ("verify-policy", [file, program, policy]) => {
+            json!({"bundle":read_json(fs::File::open(file)?)?, "source":load(program)?, "policy":read_json(fs::File::open(policy)?)?})
         }
         ("verify", [file] | [file, _]) => {
             let bundle = read_json(fs::File::open(file)?)?;
@@ -124,22 +140,30 @@ pub fn command(
             bundle
         }
         ("check" | "check-all" | "fmt" | "build", [file]) => json!({"source":load(file)?}),
-        ("run" | "prove" | "invoice", [file]) => {
+        ("run" | "prove" | "invoice" | "invoice-mainnet", [file]) => {
             let inputs = read_json(io::stdin())?;
             json!({"source":load(file)?,"inputs":inputs,"recipient":inputs["recipient"]})
         }
-        ("verify" | "run" | "prove" | "build" | "check" | "check-all" | "fmt" | "invoice", []) => {
-            read_json(io::stdin())?
-        }
+        (
+            "verify" | "verify-policy" | "run" | "prove" | "build" | "check" | "check-all" | "fmt"
+            | "invoice" | "invoice-mainnet",
+            [],
+        ) => read_json(io::stdin())?,
         _ => return Err(HELP.into()),
     };
     let output = run(action, &request)?;
+    if action == "verify" {
+        if args.len() < 2 {
+            eprintln!("No trusted program supplied. The proof chose its own source.");
+        }
+        eprintln!("Proof only. Use verify-policy to require specific public inputs and a result.");
+    }
     if action == "fmt" {
         print!("{}", output["source"].as_str().unwrap())
     } else {
         println!("{output}");
     }
-    if output["valid"] == false {
+    if output["valid"] == false || output["accepted"] == false {
         std::process::exit(1)
     }
     Ok(())

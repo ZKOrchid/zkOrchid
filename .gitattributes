@@ -1,0 +1,6 @@
+# Internal newlines are part of the program text bound to a proof.
+*.zko text eol=lf
+*.json text eol=lf
+*.sig text eol=lf
+*.sh text eol=lf
+LICENSE text eol=lf

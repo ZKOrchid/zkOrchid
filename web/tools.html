@@ -1,5 +1,5 @@
 <article class="wrap reference">
-  <div class="eyebrow"><i></i> Toolchain / 0.3</div>
+  <div class="eyebrow"><i></i> Toolchain / 0.4.0-dev</div>
   <h1>What’s in <em>zkOrchid.</em></h1>
   <p>
     A compiler, a prover and a verifier share one language. Use them in the
@@ -45,10 +45,13 @@
     interpreter stops if a constraint fails. <a href="/docs#tests">See how the
     cap behaves across the full input range</a>.
   </p>
-  <h2 id="wallet">Testnet wallet SDK</h2>
+  <h2 id="wallet">Shielded invoices</h2>
+  <p>We paid a zkOrchid invoice with a separate wallet on Zcash mainnet.
+    <a href="/mainnet">Check the transaction and signed report ↗</a></p>
+  <h3>Testnet wallet SDK</h3>
   <p>
     The <a href="/playground?view=invoice">invoice tool</a> checks a
-    shielded-only testnet address and creates a ZIP 321 payment request.
+    shielded-only address for the selected network and creates a ZIP 321 payment request. It defaults to testnet.
     To build a transaction in a Rust wallet, call
     <code>zkorchid_wallet::prepare_testnet</code> with a synchronized testnet
     wallet, account, random number generator, invoice source and recipient.
@@ -68,7 +71,9 @@
   <p>
     Pass the PCZT privately to your wallet. Review the amount, destination,
     fees and change there. The wallet handles approval, final proving, signing
-    and broadcast.
+    and broadcast. In 0.4, use <code>check_testnet_receipt</code> in the receiving
+    wallet to check the mined transaction against the invoice amount,
+    receiver, earliest block and required confirmations.
   </p>
   <p>
     <a href="/downloads#sdks">Download the SDKs ↗</a> ·

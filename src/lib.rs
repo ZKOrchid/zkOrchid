@@ -8,15 +8,15 @@ use lang::Program;
 use proof::PROOF_VERSION;
 use serde_json::{Value, json};
 use zcash_keys::address::Address;
-use zcash_protocol::{PoolType, consensus::TEST_NETWORK, value::Zatoshis};
+use zcash_protocol::{PoolType, consensus::Network, value::Zatoshis};
 use zip321::{Payment, TransactionRequest};
 
-fn invoice_amount(source: &str) -> Result<Zatoshis, &'static str> {
+fn invoice_spec(source: &str) -> Result<(Network, Zatoshis), &'static str> {
     let parts = source.split_whitespace().collect::<Vec<_>>();
-    let amount = match parts.as_slice() {
+    let (network, amount) = match parts.as_slice() {
         [
             "invoice",
-            "testnet",
+            network,
             "{",
             "pay",
             "recipient",
@@ -26,7 +26,7 @@ fn invoice_amount(source: &str) -> Result<Zatoshis, &'static str> {
         ]
         | [
             "invoice",
-            "testnet",
+            network,
             "{",
             "recipient:",
             "ShieldedAddress;",
@@ -35,12 +35,17 @@ fn invoice_amount(source: &str) -> Result<Zatoshis, &'static str> {
             amount,
             "ZEC;",
             "}",
-        ] => *amount,
+        ] => (*network, *amount),
         _ => {
             return Err(
                 "Use invoice testnet { recipient: ShieldedAddress; pay recipient 0.25 ZEC; }",
             );
         }
+    };
+    let network = match network {
+        "mainnet" => Network::MainNetwork,
+        "testnet" => Network::TestNetwork,
+        _ => return Err("Choose testnet or mainnet."),
     };
     let (whole, frac) = amount.split_once('.').unwrap_or((amount, "0"));
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
@@ -53,12 +58,24 @@ fn invoice_amount(source: &str) -> Result<Zatoshis, &'static str> {
         .filter(|a| *a > 0)
         .and_then(|n| Zatoshis::from_u64(n).ok())
         .ok_or("Amount outside the ZEC range.")?;
-    Ok(amount)
+    Ok((network, amount))
 }
 pub fn testnet_payment(source: &str, recipient: &str) -> Result<(Address, Zatoshis), &'static str> {
-    let amount = invoice_amount(source)?;
-    let address = Address::decode(&TEST_NETWORK, recipient.trim())
-        .ok_or("Enter a valid Zcash testnet address.")?;
+    payment(source, recipient, Network::TestNetwork)
+}
+fn payment(
+    source: &str,
+    recipient: &str,
+    expected: Network,
+) -> Result<(Address, Zatoshis), &'static str> {
+    let (network, amount) = invoice_spec(source)?;
+    if network != expected {
+        return Err("Invoice network differs from the selected network.");
+    }
+    let address = Address::decode(&network, recipient.trim()).ok_or(match network {
+        Network::TestNetwork => "Enter a valid Zcash testnet address.",
+        Network::MainNetwork => "Enter a valid Zcash mainnet address.",
+    })?;
     if !address.can_receive_as(PoolType::SAPLING) && !address.can_receive_as(PoolType::ORCHARD) {
         return Err("A shielded receiver is required.");
     }
@@ -67,10 +84,10 @@ pub fn testnet_payment(source: &str, recipient: &str) -> Result<(Address, Zatosh
     }
     Ok((address, amount))
 }
-fn invoice(source: &str, recipient: &str) -> Result<String, &'static str> {
-    let (address, amount) = testnet_payment(source, recipient)?;
+fn invoice(source: &str, recipient: &str, network: Network) -> Result<String, &'static str> {
+    let (address, amount) = payment(source, recipient, network)?;
     let p = Payment::new(
-        address.to_zcash_address(&TEST_NETWORK),
+        address.to_zcash_address(&network),
         Some(amount),
         None,
         None,
@@ -83,8 +100,36 @@ fn invoice(source: &str, recipient: &str) -> Result<String, &'static str> {
         .to_uri())
 }
 
+/// Only accept a current proof of the application-supplied program and exact public statement.
+pub fn verify_policy(
+    bundle: &Value,
+    expected_source: &str,
+    policy: &Value,
+) -> Result<bool, String> {
+    if policy.as_object().is_none_or(|m| m.len() != 2)
+        || !policy["public"].is_object()
+        || !policy["result"].is_u64()
+    {
+        return Err(
+            "Supply a policy with exactly public (object) and result (unsigned integer).".into(),
+        );
+    }
+    if bundle.as_object().is_none_or(|m| m.len() != 5)
+        || bundle["version"] != PROOF_VERSION
+        || bundle["source"] != expected_source.trim()
+        || bundle["public"] != policy["public"]
+        || bundle["result"] != policy["result"]
+    {
+        return Ok(false);
+    }
+    Ok(run("verify", bundle)?["valid"] == true)
+}
+
 pub fn run(action: &str, v: &Value) -> Result<Value, String> {
     let source = v["source"].as_str().ok_or("Missing source.")?.trim();
+    if action == "verify-policy" {
+        return Ok(json!({"accepted":verify_policy(&v["bundle"],source,&v["policy"])?}));
+    }
     if source.len() > 8192
         || source.chars().any(|ch| {
             matches!(ch,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')
@@ -93,17 +138,27 @@ pub fn run(action: &str, v: &Value) -> Result<Value, String> {
     {
         return Err("Use at most 8192 bytes and no directional or hidden controls.".into());
     }
-    if action == "invoice" {
-        return Ok(json!({"uri":invoice(source,v["recipient"].as_str().unwrap_or(""))?}));
+    if matches!(action, "invoice" | "invoice-mainnet") {
+        let network = if action == "invoice-mainnet" {
+            Network::MainNetwork
+        } else {
+            Network::TestNetwork
+        };
+        return Ok(json!({"uri":invoice(source,v["recipient"].as_str().unwrap_or(""),network)?}));
     }
     if matches!(action, "build" | "check" | "fmt")
         && source.split_whitespace().next() == Some("invoice")
     {
-        let amount = invoice_amount(source)?;
+        let (network, amount) = invoice_spec(source)?;
+        let network = if network == Network::MainNetwork {
+            "mainnet"
+        } else {
+            "testnet"
+        };
         if action == "fmt" {
             let exact = source.split_whitespace().rev().nth(2).unwrap();
             return Ok(
-                json!({"source":format!("invoice testnet {{\n    recipient: ShieldedAddress;\n    pay recipient {exact} ZEC;\n}}\n")}),
+                json!({"source":format!("invoice {network} {{\n    recipient: ShieldedAddress;\n    pay recipient {exact} ZEC;\n}}\n")}),
             );
         }
         return Ok(
@@ -123,6 +178,27 @@ pub fn run(action: &str, v: &Value) -> Result<Value, String> {
 
     match action {
         "check-all" => Ok(json!({"cases":program.check_all()?})),
+        "test-case" => {
+            let case = &v["case"];
+            if case.as_object().is_none_or(|m| m.len() != 2)
+                || case["inputs"]
+                    .as_object()
+                    .is_none_or(|m| m.len() != program.inputs.len())
+                || !(case["result"].is_u64()
+                    || matches!(
+                        case["should_fail"].as_str(),
+                        Some("assertion" | "underflow" | "division_by_zero")
+                    ))
+            {
+                return Err("Each test needs exact inputs and either result or should_fail (assertion, underflow, division_by_zero).".into());
+            }
+            let inputs = program.values(&case["inputs"], false)?;
+            let (actual, expected) = match program.eval(&inputs) {
+                Ok(values) => (json!(values[program.output]), &case["result"]),
+                Err(e) => (json!(e.kind()), &case["should_fail"]),
+            };
+            Ok(json!({"passed":actual==*expected, "actual":actual}))
+        }
         "check" => Ok(program.report(original)),
         "wasm" => Ok(json!({"wasm":STANDARD.encode(program.wasm())})),
         "build" => Ok(
@@ -179,7 +255,9 @@ pub fn run(action: &str, v: &Value) -> Result<Value, String> {
             let valid = program
                 .verify(binding, &public, &proof)
                 .map_err(|_| "Verification failed.")?;
-            Ok(json!({"valid":valid}))
+            Ok(
+                json!({"valid":valid,"public":v["public"],"result":v["result"],"scope":"proof-only"}),
+            )
         }
         _ => Err("Unknown operation.".into()),
     }
